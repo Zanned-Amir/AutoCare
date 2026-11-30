@@ -159,12 +159,14 @@ function Start-Stack {
 
   if ($mode -eq 'docker') {
     Info 'Building and starting the API container (first build takes a few minutes)...'
-    if ((Compose --profile app up -d --build api) -ne 0) { Fail 'The API container did not start.' }
+    if ((Compose --profile app up -d --build api ai-service) -ne 0) { Fail 'The API or AI assistant container did not start.' }
     Set-Content -Path (Join-Path $State 'api.mode') -Value 'docker'
     Wait-For 'API' $ApiUrl 300 $null
   }
   else {
     Compose --profile app stop api *> $null | Out-Null
+    # The assistant runs in Docker either way; set ASSISTANT_ENABLED=true in .env to use it from a local API.
+    if ((Compose --profile app up -d --build ai-service) -ne 0) { Fail 'The AI assistant container did not start.' }
     if (Get-SavedProcess 'api') {
       Ok 'API already running'
     }
@@ -213,8 +215,8 @@ function Stop-Stack {
   if (Test-Path $modeFile) { Remove-Item $modeFile -Force }
   if (Test-Docker) {
     if ($KeepInfra) {
-      Compose --profile app stop api *> $null | Out-Null
-      Ok 'API container stopped, infrastructure kept'
+      Compose --profile app stop api ai-service *> $null | Out-Null
+      Ok 'API and AI assistant containers stopped, infrastructure kept'
     }
     else {
       Info 'Stopping the containers (data volumes are kept)...'

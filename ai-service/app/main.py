@@ -1,4 +1,5 @@
 import json
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -9,6 +10,8 @@ from .context import contexts
 from .events import broker
 from .llm import stream_answer
 from .schemas import ChatRequest
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -41,6 +44,10 @@ async def chat(req: ChatRequest) -> StreamingResponse:
             async for delta in stream_answer(req.message, req.history, vehicles):
                 yield f"data: {json.dumps({'delta': delta}, ensure_ascii=False)}\n\n"
         except Exception:
+            # The client only sees ASSISTANT_UNAVAILABLE; the log keeps the cause (model, key, quota).
+            logger.exception(
+                "LLM call failed (provider=%s, model=%s)", settings.llm_provider, settings.llm_model
+            )
             yield f"data: {json.dumps({'error': 'ASSISTANT_UNAVAILABLE'})}\n\n"
         yield "data: [DONE]\n\n"
 

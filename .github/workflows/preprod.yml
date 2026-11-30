@@ -1,0 +1,188 @@
+# AutoCare pre-prod: test -> package -> (approval) -> deploy to https://autocare.meninx.tech
+#
+#   pull request into main  : tests only
+#   push to main            : tests, release package, then the deploy waits for approval
+#                             (environment "preprod" with a required reviewer: Review deployments > Approve)
+#   Run workflow (manual)   : same as a push; type "deploy" in the confirm box
+#
+# Server: PM2 runs the API and the AI service, Docker the infrastructure, Nginx the web app.
+# Setup and secrets: deploy/preprod/README.md
+name: preprod
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type deploy to deploy the selected branch to pre-prod
+        required: true
+
+concurrency:
+  group: preprod-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Confirm manual run
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the confirmation text
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "deploy" ]; then
+            echo "::error::Type deploy in the confirm box to run a deployment."
+            exit 1
+          fi
+
+  backend:
+    name: API (Spring Boot)
+    needs: guard
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      # Format check + tests; Testcontainers uses the runner's Docker.
+      - name: Verify
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -ntp verify
+      - name: Keep the jar
+        run: |
+          mkdir -p ../out/api
+          cp target/autocare-api-*.jar ../out/api/app.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api
+          path: out/api
+          retention-days: 7
+
+  frontend:
+    name: Web (Angular)
+    needs: guard
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: frontend/dist/autocare-web/browser
+          retention-days: 7
+
+  ai-service:
+    name: AI service (FastAPI)
+    needs: guard
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: ai-service/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  deploy:
+    name: Deploy to pre-prod
+    if: ${{ github.event_name != 'pull_request' && !failure() && !cancelled() }}
+    needs: [backend, frontend, ai-service]
+    runs-on: ubuntu-latest
+    # Required reviewers on this environment make the job wait for an approval.
+    environment:
+      name: preprod
+      url: https://autocare.meninx.tech
+    env:
+      RELEASE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Build the release package
+        run: |
+          mkdir -p release/api release/web release/ai-service
+          cp artifacts/api/app.jar release/api/app.jar
+          cp -r artifacts/web/. release/web/
+          cp -r ai-service/app ai-service/requirements.txt release/ai-service/
+          find release/ai-service -name '__pycache__' -prune -exec rm -rf {} +
+          cp deploy/preprod/ecosystem.config.cjs release/
+          echo "$RELEASE" > release/web/version.txt
+          tar -czf "release-$RELEASE.tar.gz" -C release .
+          ls -lh "release-$RELEASE.tar.gz"
+
+      - name: SSH setup
+        env:
+          SSH_KEY: ${{ secrets.PREPROD_SSH_KEY }}
+          SSH_HOST: ${{ secrets.PREPROD_SSH_HOST }}
+          KNOWN_HOSTS: ${{ secrets.PREPROD_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -T 15 "$SSH_HOST" > ~/.ssh/known_hosts
+          fi
+
+      - name: Upload and deploy
+        env:
+          SSH_HOST: ${{ secrets.PREPROD_SSH_HOST }}
+          SSH_USER: ${{ secrets.PREPROD_SSH_USER }}
+        run: |
+          target="$SSH_USER@$SSH_HOST"
+          ssh_opts=(-i "$HOME/.ssh/id_deploy" -o BatchMode=yes)
+          scp "${ssh_opts[@]}" "release-$RELEASE.tar.gz" "$target:/opt/autocare/releases/"
+          scp "${ssh_opts[@]}" deploy/preprod/deploy.sh "$target:/opt/autocare/deploy.sh"
+          scp "${ssh_opts[@]}" deploy/preprod/docker-compose.yml "$target:/opt/autocare/infra/docker-compose.yml"
+          # shellcheck disable=SC2029 # RELEASE is meant to expand here, on the runner.
+          ssh "${ssh_opts[@]}" "$target" "bash /opt/autocare/deploy.sh '$RELEASE' '/opt/autocare/releases/release-$RELEASE.tar.gz'"
+
+      - name: Smoke test through Nginx
+        run: |
+          for _ in $(seq 1 24); do
+            if curl -fsS https://autocare.meninx.tech/api/actuator/health | grep -q '"UP"' &&
+               curl -fsS https://autocare.meninx.tech/version.txt | grep -q "$RELEASE"; then
+              echo "Pre-prod runs $RELEASE"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Pre-prod is not serving $RELEASE"; exit 1
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy

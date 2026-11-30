@@ -5,7 +5,7 @@ import { AuthStore } from '@core/auth/auth.store';
 import { SessionScope } from '@core/auth/auth.types';
 import { SessionService } from '@core/auth/session.service';
 import { AuthApi, ResetChannel } from './auth.api';
-import { LoginValue, RegisterValue } from './auth.schema';
+import { LoginValue, RegisterRequest } from './auth.schema';
 
 export function injectLoginMutation(scope: () => SessionScope = () => 'customer') {
   const api = inject(AuthApi);
@@ -20,7 +20,7 @@ export function injectRegisterMutation() {
   const api = inject(AuthApi);
   const auth = inject(AuthStore);
   return injectMutation(() => ({
-    mutationFn: (value: RegisterValue) => api.registerUser(value),
+    mutationFn: (value: RegisterRequest) => api.registerUser(value),
     onSuccess: (response) => auth.setSession(response, 'customer'),
   }));
 }

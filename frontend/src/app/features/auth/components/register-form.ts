@@ -132,8 +132,9 @@ export class RegisterForm {
     void submit(this.registerForm, async () => {
       this.serverError.set(null);
       try {
-        const { confirmPassword, ...registerData } = registerSchema.parse(this.model());
-        await this.register.mutateAsync(registerData);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { confirmPassword, ...request } = registerSchema.parse(this.model());
+        await this.register.mutateAsync(request);
         this.registered.emit();
       } catch (error) {
         this.serverError.set(problemMessage(error, 'Inscription impossible'));

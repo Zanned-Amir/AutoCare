@@ -38,3 +38,5 @@ export type ForgotPasswordValue = z.infer<typeof forgotPasswordSchema>;
 export type NewPasswordValue = z.infer<typeof newPasswordSchema>;
 export type LoginValue = z.infer<typeof loginSchema>;
 export type RegisterValue = z.infer<typeof registerSchema>;
+/** What the API receives: the confirmation stays in the form. */
+export type RegisterRequest = Omit<RegisterValue, 'confirmPassword'>;

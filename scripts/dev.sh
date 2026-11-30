@@ -129,12 +129,15 @@ start() {
   compose up -d --wait database redis minio smtp
 
   if [[ "$mode" == "docker" ]]; then
-    info "Building and starting the API container (first build takes a few minutes)…"
-    compose --profile app up -d --build api
+    info "Building and starting the API and AI assistant containers (first build takes a few minutes)…"
+    compose --profile app up -d --build api ai-service
     echo docker >"$STATE/api.mode"
     wait_for "API" "$API_URL" 300
   else
     compose --profile app stop api >/dev/null 2>&1 || true
+    # The assistant runs in Docker either way; set ASSISTANT_ENABLED=true in .env to use it from a local API.
+    info "Starting the AI assistant container…"
+    compose --profile app up -d --build ai-service
     if [[ -f "$STATE/api.pid" ]] && kill -0 "$(cat "$STATE/api.pid")" 2>/dev/null; then
       ok "API already running (pid $(cat "$STATE/api.pid"))"
     else
@@ -185,8 +188,8 @@ stop() {
   rm -f "$STATE/api.mode"
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     if $keep_infra; then
-      compose --profile app stop api >/dev/null 2>&1 || true
-      ok "API container stopped, infrastructure kept"
+      compose --profile app stop api ai-service >/dev/null 2>&1 || true
+      ok "API and AI assistant containers stopped, infrastructure kept"
     else
       info "Stopping the containers (data volumes are kept)…"
       compose --profile app down
