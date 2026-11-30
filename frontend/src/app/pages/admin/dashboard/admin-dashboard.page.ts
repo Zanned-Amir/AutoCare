@@ -47,8 +47,7 @@ interface Kpi {
                       ? 'grid size-9 place-items-center rounded-full bg-error-subtle text-error'
                       : 'grid size-9 place-items-center rounded-full bg-primary-subtle text-primary'
                   "
-                  ><svg appIcon [name]="kpi.icon" class="size-[18px]"></svg
-                ></span>
+                  ><svg appIcon [name]="kpi.icon" class="size-[18px]"></svg></span>
               </div>
               <span [class]="kpi.alert ? 'text-h2 text-error' : 'text-h2 text-primary'">{{
                 kpi.value ?? '–'
