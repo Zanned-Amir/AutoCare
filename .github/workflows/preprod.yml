@@ -1,9 +1,11 @@
-# AutoCare pre-prod: test -> package -> (approval) -> deploy to https://autocare.meninx.tech
+# AutoCare pre-prod: test -> package -> deploy to https://autocare.meninx.tech
 #
-#   pull request into main  : tests only
-#   push to main            : tests, release package, then the deploy waits for approval
-#                             (environment "preprod" with a required reviewer: Review deployments > Approve)
-#   Run workflow (manual)   : same as a push; type "deploy" in the confirm box
+#   pull request (main, preprod) : tests only
+#   push to main                 : tests only
+#   push to preprod              : tests, then deploy   (git push origin main:preprod)
+#   Run workflow (manual)        : deploy the selected branch; type "deploy" in the confirm box
+#
+# Required reviewers on the GitHub environment "preprod" (optional) make the deploy wait for an approval.
 #
 # Server: PM2 runs the API and the AI service, Docker the infrastructure, Nginx the web app.
 # Setup and secrets: deploy/preprod/README.md
@@ -11,9 +13,9 @@ name: preprod
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, preprod]
   push:
-    branches: [main]
+    branches: [main, preprod]
   workflow_dispatch:
     inputs:
       confirm:
@@ -117,10 +119,12 @@ jobs:
 
   deploy:
     name: Deploy to pre-prod
-    if: ${{ github.event_name != 'pull_request' && !failure() && !cancelled() }}
+    if: >-
+      ${{ !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/preprod')) }}
     needs: [backend, frontend, ai-service]
     runs-on: ubuntu-latest
-    # Required reviewers on this environment make the job wait for an approval.
+    # Required reviewers on this environment (if set) make the job wait for an approval.
     environment:
       name: preprod
       url: https://autocare.meninx.tech
