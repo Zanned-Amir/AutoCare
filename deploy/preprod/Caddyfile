@@ -1,0 +1,71 @@
+# Pre-prod reverse proxy. Caddy gets and renews Let's Encrypt certificates for every host below.
+# Host names come from .env (APP_DOMAIN, S3_DOMAIN, ...).
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# Keep pre-prod out of search engines
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+}
+
+(staff_only) {
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+}
+
+# Web app + API on one origin, so the refresh cookie stays first-party.
+{$APP_DOMAIN} {
+	import common
+
+	# Only the health probe of the actuator is public.
+	@actuator {
+		path /api/actuator/*
+		not path /api/actuator/health /api/actuator/health/*
+	}
+	respond @actuator 404
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}
+
+# Signed file links (S3_PUBLIC_ENDPOINT) must reach MinIO from the browser.
+{$S3_DOMAIN} {
+	import common
+	request_body {
+		max_size 20MB
+	}
+	reverse_proxy minio:9000
+}
+
+# MinIO console (has its own login).
+{$MINIO_CONSOLE_DOMAIN} {
+	import common
+	reverse_proxy minio:9001
+}
+
+# Mailpit: every e-mail sent by pre-prod.
+{$MAIL_DOMAIN} {
+	import common
+	import staff_only
+	reverse_proxy smtp:8025
+}
+
+# Kafka UI.
+{$KAFKA_UI_DOMAIN} {
+	import common
+	import staff_only
+	reverse_proxy kafka-ui:8080
+}
