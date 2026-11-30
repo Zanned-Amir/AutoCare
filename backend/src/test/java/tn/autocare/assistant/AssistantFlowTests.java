@@ -26,8 +26,9 @@ import tn.autocare.TestcontainersConfiguration;
 import tn.autocare.assistant.service.AssistantService;
 
 /**
- * The assistant is off in tests (no Kafka, no ai-service): the chat refuses cleanly, and a
- * suggestion coming from ai-service becomes a notification for the vehicle's owner only.
+ * The assistant is off in tests (no Kafka, no ai-service): the chat refuses cleanly, and
+ * a suggestion coming from ai-service becomes a notification for the vehicle's owner
+ * only.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

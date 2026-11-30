@@ -6,7 +6,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 
-/** Creates the two topics on start (one partition: the user id key keeps a user's events in order). */
+/**
+ * Creates the two topics on start (one partition: the user id key keeps a user's events
+ * in order).
+ */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "autocare.assistant", name = "enabled", havingValue = "true")
 class AssistantKafkaConfig {

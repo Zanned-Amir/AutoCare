@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from faststream.kafka import TestKafkaBroker
 
+from app.config import settings
 from app.context import contexts, seen_event_ids
 from app.events import assistant_events
 from app.events import broker as kafka
@@ -14,7 +15,10 @@ TOPIC = "autocare.events"
 
 
 @pytest.fixture(autouse=True)
-async def reset():
+async def reset(monkeypatch):
+    # Never call a real model from tests, whatever the local .env says.
+    monkeypatch.setattr(settings, "llm_provider", "mock")
+    monkeypatch.setattr(settings, "internal_token", "dev-internal-token")
     contexts.clear()
     seen_event_ids.clear()
     async with TestKafkaBroker(kafka):  # no real Kafka needed in tests

@@ -59,7 +59,7 @@ export const routes: Routes = [
       },
       {
         path: 'assistant',
-        title: 'Assistant IA - AutoCare TN',
+        title: 'Samir Soupape, assistant IA - AutoCare TN',
         canActivate: [requirePermission(AssistantPermissions.ASSISTANT_USE)],
         loadComponent: () =>
           import('./pages/client/assistant/assistant.page').then((m) => m.AssistantPage),

@@ -16,9 +16,9 @@ import tn.autocare.assistant.service.AssistantService;
 import tn.autocare.shared.security.CurrentUser;
 
 /**
- * Chat with the AI assistant. The answer is streamed as Server-Sent Events
- * ({@code data: {"delta": "..."}}, then {@code data: [DONE]}), read with fetch() so the
- * Authorization header can be sent.
+ * Chat with the AI assistant. The answer is streamed as Server-Sent Events ({@code data:
+ * {"delta": "..."}}, then {@code data: [DONE]}), read with fetch() so the Authorization
+ * header can be sent.
  */
 @Tag(name = "Assistant")
 @RestController
