@@ -37,10 +37,14 @@ MinIO console and Kafka have no public host: use an SSH tunnel, e.g. `ssh -L 900
 ## Deploys (GitHub Actions, `.github/workflows/preprod.yml`)
 
 ```
-PR into main   : API tests, web lint/tests/build, AI tests
-push to main   : same, then "Deploy to pre-prod" waits -> Review deployments -> Approve -> deploy
-Run workflow   : manual, type "deploy" to confirm
+PR into main or preprod : API tests, web lint/tests/build, AI tests
+push to main            : tests only
+push to preprod         : tests, then deploy
+Run workflow            : manual, deploys the selected branch; type "deploy" to confirm
 ```
+
+Release `main` to pre-prod: `git push origin main:preprod` (or open a PR main -> preprod and merge it).
+If the `preprod` environment has *Required reviewers*, the deploy also waits for Review deployments > Approve.
 
 The deploy uploads one package (jar + web build + AI service), then `deploy.sh` on the server: Python env, infrastructure up, switch `/opt/autocare/current`, `pm2 reload`, health check. If the API or the AI service is not healthy within 3 minutes, the previous release is put back automatically.
 
@@ -75,7 +79,7 @@ CI key pair (made once, on your computer): `ssh-keygen -t ed25519 -N "" -f autoc
 
 ### 3. GitHub (repository Settings)
 
-**Environments > New environment `preprod`**: tick *Required reviewers* and add yourself. Optionally limit *Deployment branches* to `main`.
+**Environments > New environment `preprod`**: tick *Required reviewers* and add yourself. Optionally limit *Deployment branches* to `preprod` (add `main` too if you deploy it by hand with Run workflow).
 
 **Secrets and variables > Actions** (repository or `preprod` environment secrets):
 
