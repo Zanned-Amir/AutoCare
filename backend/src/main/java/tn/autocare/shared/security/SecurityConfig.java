@@ -46,7 +46,7 @@ public class SecurityConfig {
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ASYNC)
 				.permitAll()
-				.requestMatchers("/auth/**", "/docs/**", "/actuator/health/**", "/error",
+				.requestMatchers("/auth/**", "/docs/**", "/swagger-ui/**", "/actuator/health/**", "/error",
 						"/integrations/telegram/webhook")
 				.permitAll()
 				.requestMatchers(HttpMethod.GET, "/catalog/**", "/providers/**")
