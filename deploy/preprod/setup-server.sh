@@ -164,7 +164,8 @@ server {
 }
 EOF
     ln -sf /etc/nginx/sites-available/autocare.conf /etc/nginx/sites-enabled/autocare.conf
-    nginx -t && systemctl reload nginx
+    nginx -t
+    systemctl reload nginx
     exit 0
   fi
   # HTTP-only site for the first challenge.
@@ -177,7 +178,8 @@ server {
 }
 EOF
   ln -sf /etc/nginx/sites-available/autocare.conf /etc/nginx/sites-enabled/autocare.conf
-  nginx -t && systemctl reload nginx
+  nginx -t
+  systemctl reload nginx
   domains=()
   for host in "${HOSTS[@]}"; do domains+=(-d "$host"); done
   certbot certonly --webroot -w /var/www/certbot --cert-name "$DOMAIN" "${domains[@]}" \
@@ -187,7 +189,13 @@ fi
 
 install -m 0644 "$HERE/nginx/autocare.conf" /etc/nginx/sites-available/autocare.conf
 ln -sf /etc/nginx/sites-available/autocare.conf /etc/nginx/sites-enabled/autocare.conf
-nginx -t && systemctl reload nginx
+# Never leave a broken site enabled: other sites on this Nginx could not reload any more.
+if ! nginx -t; then
+  rm -f /etc/nginx/sites-enabled/autocare.conf
+  echo "Nginx rejected autocare.conf: site disabled, other sites untouched." >&2
+  exit 1
+fi
+systemctl reload nginx
 
 say "Done"
 cat <<EOF
