@@ -74,13 +74,12 @@ class MailTemplatesTests {
 	void rendersOrganizationInvitation() {
 		Map<String, Object> variables = Map.of("inviterName", "Sami", "organizationName", "Garage Ennour", "role",
 				"technicien", "link", "http://web/invitations?token=abc", "validity", "7 jours");
-		assertThat(render("organization-invitation", FR, variables))
-			.contains("Rejoignez Garage Ennour", "Sami vous invite", "en tant que technicien",
-					"http://web/invitations?token=abc", "Valable 7 jours");
+		assertThat(render("organization-invitation", FR, variables)).contains("Rejoignez Garage Ennour",
+				"Sami vous invite", "en tant que technicien", "http://web/invitations?token=abc", "Valable 7 jours");
 		Map<String, Object> english = Map.of("inviterName", "Sami", "organizationName", "Garage Ennour", "role",
 				"technician", "link", "http://web/invitations?token=abc", "validity", "7 days");
-		assertThat(render("organization-invitation", EN, english))
-			.contains("Join Garage Ennour", "as technician", "View the invitation");
+		assertThat(render("organization-invitation", EN, english)).contains("Join Garage Ennour", "as technician",
+				"View the invitation");
 	}
 
 	@Test

@@ -83,8 +83,7 @@ public class OrganizationInvitationService {
 		if (invitee != null && memberRepository.existsByOrganizationIdAndUserId(organizationId, invitee.id())) {
 			throw new AppException(ErrorCode.MEMBER_ALREADY_EXISTS, "This person is already a member");
 		}
-		invitationRepository
-			.findAllByOrganizationIdAndEmailAndStatus(organizationId, email, InvitationStatus.PENDING)
+		invitationRepository.findAllByOrganizationIdAndEmailAndStatus(organizationId, email, InvitationStatus.PENDING)
 			.forEach(OrganizationInvitation::revoke);
 
 		String token = generateToken();

@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { API_URL } from '@core/api/api';
 import { AuthResponse, SessionScope } from '@core/auth/auth.types';
-import { LoginValue, RegisterValue } from './auth.schema';
+import { LoginValue, RegisterRequest } from './auth.schema';
 
 export type ResetChannel = 'LINK' | 'OTP' | 'SMS' | 'TELEGRAM';
 
@@ -25,7 +25,7 @@ export class AuthApi {
     );
   }
 
-  registerUser(value: RegisterValue): Promise<AuthResponse> {
+  registerUser(value: RegisterRequest): Promise<AuthResponse> {
     const body = { ...value, phone: value.phone.trim() || null };
     return firstValueFrom(this.http.post<AuthResponse>(`${API_URL}/auth/c/register`, body));
   }
