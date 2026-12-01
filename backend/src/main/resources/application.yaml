@@ -116,6 +116,14 @@ autocare:
   mail:
     from: ${MAIL_FROM:AutoCare TN <no-reply@autocare.tn>}
     support-email: ${MAIL_SUPPORT:support@autocare.tn}
+  # Cloudflare Turnstile on web sign-up; off while the secret key is empty.
+  turnstile:
+    site-key: ${TURNSTILE_SITE_KEY:}
+    secret-key: ${TURNSTILE_SECRET_KEY:}
+  # Example accounts and businesses, created once at start-up (pre-prod, dev). Never in production.
+  demo:
+    enabled: ${AUTOCARE_DEMO_ENABLED:false}
+    password: ${AUTOCARE_DEMO_PASSWORD:Demo@123456}
   oauth:
     # Where providers send users back: {redirect-base-url}/auth/oauth/{provider}/callback.
     # Through the web origin in dev (Angular proxy) so the refresh cookie lands on the web app's origin.

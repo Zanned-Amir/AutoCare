@@ -9,6 +9,11 @@ spring:
       host: ${REDIS_HOST}
       password: ${REDIS_PASSWORD}
 
+# Behind Nginx: trust X-Forwarded-For/-Proto from the local proxy so the real client IP
+# reaches rate limits, sessions and the Turnstile check.
+server:
+  forward-headers-strategy: native
+
 autocare:
   security:
     jwt:

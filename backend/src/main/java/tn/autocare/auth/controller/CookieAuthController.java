@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +24,7 @@ import tn.autocare.auth.dto.RegisterRequest;
 import tn.autocare.auth.entity.SessionScope;
 import tn.autocare.auth.service.AuthService;
 import tn.autocare.auth.service.AuthSession;
+import tn.autocare.auth.service.TurnstileVerifier;
 
 /**
  * Cookie mode, for the web app (template: /auth/c/*). The access token is in the body,
@@ -39,9 +41,12 @@ public class CookieAuthController {
 
 	private final RefreshCookie refreshCookie;
 
+	private final TurnstileVerifier turnstileVerifier;
+
 	@PostMapping("/register")
 	public ResponseEntity<AuthResponse> registerUser(@Valid @RequestBody RegisterRequest request,
-			HttpServletRequest http) {
+			@RequestHeader(name = "X-Captcha-Token", required = false) String captchaToken, HttpServletRequest http) {
+		turnstileVerifier.verify(captchaToken, http.getRemoteAddr());
 		return withCookie(HttpStatus.CREATED, authService.registerUser(request, ClientInfoResolver.of(http)), http);
 	}
 
