@@ -23,6 +23,10 @@ One trade-off: `autocare` is in the `docker` group (needed by `deploy.sh`), whic
 
 Check usage: `systemctl status pm2-autocare` (memory of API + AI) and `docker stats --no-stream`.
 
+## Test accounts
+
+Demo data is on (`AUTOCARE_DEMO_ENABLED=true`): admin, clients and 6 businesses, all with `AUTOCARE_DEMO_PASSWORD` from `shared/.env`. The list and what to try with each: [Test accounts](../../README.md#test-accounts-demo-data) in the main README.
+
 ## Hosts
 
 | Host | What | Access |
