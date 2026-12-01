@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   FormField as SignalFormField,
   form,
@@ -8,12 +15,13 @@ import {
 
 import { problemMessage } from '@core/api/api';
 import { Button, FormField, PasswordToggle, inputClasses } from '@shared/ui';
-import { injectRegisterMutation } from '../auth.queries';
+import { injectCaptchaConfigQuery, injectRegisterMutation } from '../auth.queries';
 import { RegisterValue, registerSchema } from '../auth.schema';
+import { TurnstileWidget } from './turnstile-widget';
 
 @Component({
   selector: 'app-register-form',
-  imports: [Button, FormField, PasswordToggle, SignalFormField],
+  imports: [Button, FormField, PasswordToggle, SignalFormField, TurnstileWidget],
   template: `
     <form class="space-y-4" (submit)="save($event)" novalidate>
       @if (serverError(); as message) {
@@ -84,22 +92,25 @@ import { RegisterValue, registerSchema } from '../auth.schema';
         </app-password-toggle>
       </app-form-field>
       <app-form-field
-  label="Confirmer le mot de passe"
-  controlId="register-confirm-password"
-  [field]="registerForm.confirmPassword"
-  [required]="true"
->
-  <app-password-toggle>
-    <input
-      id="register-confirm-password"
-      type="password"
-      autocomplete="new-password"
-      placeholder="Confirmez votre mot de passe"
-      [class]="inputClasses"
-      [formField]="registerForm.confirmPassword"
-    />
-  </app-password-toggle>
-</app-form-field>
+        label="Confirmer le mot de passe"
+        controlId="register-confirm-password"
+        [field]="registerForm.confirmPassword"
+        [required]="true"
+      >
+        <app-password-toggle>
+          <input
+            id="register-confirm-password"
+            type="password"
+            autocomplete="new-password"
+            placeholder="Confirmez votre mot de passe"
+            [class]="inputClasses"
+            [formField]="registerForm.confirmPassword"
+          />
+        </app-password-toggle>
+      </app-form-field>
+      @if (siteKey(); as key) {
+        <app-turnstile-widget [siteKey]="key" (tokenChange)="captchaToken.set($event)" />
+      }
       <button appButton type="submit" class="w-full" [disabled]="!canSubmit()">
         {{ register.isPending() ? 'Création…' : 'Créer mon compte' }}
       </button>
@@ -117,14 +128,23 @@ export class RegisterForm {
     phone: '',
     password: '',
     confirmPassword: '',
-});
+  });
   protected readonly registerForm = form(this.model, (path) =>
     validateStandardSchema(path, registerSchema),
   );
   protected readonly serverError = signal<string | null>(null);
   protected readonly register = injectRegisterMutation();
+  private readonly captcha = injectCaptchaConfigQuery();
+  /** Null while loading, when the check is off, or when the config call failed. */
+  protected readonly siteKey = computed(() => this.captcha.data()?.siteKey ?? null);
+  protected readonly captchaToken = signal<string | null>(null);
+  private readonly turnstile = viewChild(TurnstileWidget);
   protected readonly canSubmit = computed(
-    () => this.registerForm().valid() && !this.register.isPending(),
+    () =>
+      this.registerForm().valid() &&
+      !this.register.isPending() &&
+      !this.captcha.isPending() &&
+      (!this.siteKey() || !!this.captchaToken()),
   );
 
   protected save(event: Event): void {
@@ -134,10 +154,12 @@ export class RegisterForm {
       try {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { confirmPassword, ...request } = registerSchema.parse(this.model());
-        await this.register.mutateAsync(request);
+        await this.register.mutateAsync({ value: request, captchaToken: this.captchaToken() });
         this.registered.emit();
       } catch (error) {
         this.serverError.set(problemMessage(error, 'Inscription impossible'));
+        // A Turnstile token works once: get a fresh one for the next try.
+        this.turnstile()?.reset();
       }
       return undefined;
     });

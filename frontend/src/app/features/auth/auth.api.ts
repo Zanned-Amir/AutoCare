@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -7,6 +7,12 @@ import { AuthResponse, SessionScope } from '@core/auth/auth.types';
 import { LoginValue, RegisterRequest } from './auth.schema';
 
 export type ResetChannel = 'LINK' | 'OTP' | 'SMS' | 'TELEGRAM';
+
+/** Anti-robot widget on sign-up; siteKey is null when the server has it off. */
+export interface CaptchaConfig {
+  provider: 'turnstile';
+  siteKey: string | null;
+}
 
 export interface OAuthProvider {
   provider: 'google' | 'facebook' | 'github' | 'apple';
@@ -25,9 +31,16 @@ export class AuthApi {
     );
   }
 
-  registerUser(value: RegisterRequest): Promise<AuthResponse> {
+  registerUser(value: RegisterRequest, captchaToken: string | null): Promise<AuthResponse> {
     const body = { ...value, phone: value.phone.trim() || null };
-    return firstValueFrom(this.http.post<AuthResponse>(`${API_URL}/auth/c/register`, body));
+    const headers = captchaToken ? new HttpHeaders({ 'X-Captcha-Token': captchaToken }) : undefined;
+    return firstValueFrom(
+      this.http.post<AuthResponse>(`${API_URL}/auth/c/register`, body, { headers }),
+    );
+  }
+
+  getCaptchaConfig(): Promise<CaptchaConfig> {
+    return firstValueFrom(this.http.get<CaptchaConfig>(`${API_URL}/auth/captcha`));
   }
 
   logoutUser(scope: SessionScope): Promise<void> {

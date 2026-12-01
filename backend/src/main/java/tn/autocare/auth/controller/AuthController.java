@@ -1,6 +1,7 @@
 package tn.autocare.auth.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import tn.autocare.auth.dto.CaptchaConfigResponse;
 import tn.autocare.auth.dto.ConfirmTokenRequest;
 import tn.autocare.auth.dto.RequestPasswordResetRequest;
 import tn.autocare.auth.dto.ResetPasswordRequest;
@@ -18,6 +20,7 @@ import tn.autocare.auth.dto.SentResponse;
 import tn.autocare.auth.service.AccountService;
 import tn.autocare.auth.service.EmailVerificationService;
 import tn.autocare.auth.service.PasswordResetService;
+import tn.autocare.auth.service.TurnstileVerifier;
 
 /**
  * Public account endpoints shared by both modes. Sign-in itself lives in
@@ -34,6 +37,14 @@ public class AuthController {
 	private final PasswordResetService passwordResetService;
 
 	private final AccountService accountService;
+
+	private final TurnstileVerifier turnstileVerifier;
+
+	/** Anti-robot widget shown on the web sign-up form (Cloudflare Turnstile). */
+	@GetMapping("/captcha")
+	public CaptchaConfigResponse getCaptchaConfig() {
+		return new CaptchaConfigResponse("turnstile", turnstileVerifier.siteKey());
+	}
 
 	@PostMapping("/email-verification/confirm")
 	@ResponseStatus(HttpStatus.NO_CONTENT)

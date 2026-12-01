@@ -86,3 +86,36 @@ The `dev` profile (default) seeds an admin on first start, set by `DEV_ADMIN_EMA
 | admin@autocare.tn | Admin@123456 | USER, ADMIN |
 
 Anyone can register a normal `USER` account from http://localhost:4200/register.
+
+### Test accounts (demo data)
+
+With `AUTOCARE_DEMO_ENABLED=true` the API creates ready-to-use accounts and 6 approved businesses on its first start (e-mail verified, onboarding done, services, prices and opening hours set). Pre-prod has it on; locally, add it to `.env` and restart the API. The list lives in [DemoData.java](backend/src/main/java/tn/autocare/shared/demo/DemoData.java).
+
+**Password**: every demo account uses `AUTOCARE_DEMO_PASSWORD`.
+- Locally: `Demo@123456` (the default).
+- Pre-prod: ask the team. It is only in the server's `.env`, never in this public repository.
+
+| Account | Who | Try |
+| --- | --- | --- |
+| `admin@demo.autocare.tn` | Admin | Backoffice: users, businesses to approve, catalog, helpdesk |
+| `client@demo.autocare.tn` | Client (Sami Ben Ali) | Add a vehicle, diagnostic, search a garage, book, chat with Samir |
+| `cliente@demo.autocare.tn` | Client (Amira Trabelsi) | A second client, to see two customers on one business |
+| `garage.ennour@demo.autocare.tn` | Garage Ennour, Tunis | Vidange, freinage, suspension |
+| `pneus.ariana@demo.autocare.tn` | Ariana Pneus Express, Ariana | Pneus and batterie, at home too |
+| `clim.benarous@demo.autocare.tn` | Clim Auto Ben Arous, Mégrine | Climatisation, refroidissement |
+| `sahel.auto@demo.autocare.tn` | Sahel Auto Service, Sousse | Electricité, freinage, vidange |
+| `sfax.mecanique@demo.autocare.tn` | Sfax Mécanique Pro, Sfax | Suspension, vidange, refroidissement |
+| `batterie.nabeul@demo.autocare.tn` | Cap Bon Batteries, Nabeul | Batterie and electricité at home, open Sundays |
+
+A quick end-to-end test: sign in as `client@`, search "vidange" near Tunis, send a request to Garage Ennour; then sign in as `garage.ennour@` and answer it from the workspace.
+
+**Pre-prod links**
+
+| What | URL |
+| --- | --- |
+| Web app | https://autocare.meninx.tech |
+| Backoffice | https://autocare.meninx.tech/admin/login (sign in as the admin) |
+| API docs (Swagger) | https://api.autocare.meninx.tech |
+| E-mails sent by pre-prod (Mailpit, password-protected) | https://mail.autocare.meninx.tech |
+
+Every e-mail pre-prod sends (sign-up codes, password resets, invitations) lands in Mailpit, not in real inboxes. SMS codes are printed in the API log (`pm2 logs autocare-api` on the server).

@@ -20,8 +20,23 @@ export function injectRegisterMutation() {
   const api = inject(AuthApi);
   const auth = inject(AuthStore);
   return injectMutation(() => ({
-    mutationFn: (value: RegisterRequest) => api.registerUser(value),
+    mutationFn: ({
+      value,
+      captchaToken,
+    }: {
+      value: RegisterRequest;
+      captchaToken: string | null;
+    }) => api.registerUser(value, captchaToken),
     onSuccess: (response) => auth.setSession(response, 'customer'),
+  }));
+}
+
+export function injectCaptchaConfigQuery() {
+  const api = inject(AuthApi);
+  return injectQuery(() => ({
+    queryKey: ['auth', 'captcha'],
+    queryFn: () => api.getCaptchaConfig(),
+    staleTime: Infinity,
   }));
 }
 
