@@ -14,6 +14,13 @@ ENV_FILE="$ROOT/shared/.env"
 KEEP=5
 cd "$ROOT"
 
+# GitHub Actions and Jenkins both deploy here: one deploy at a time.
+exec 9>"$ROOT/.deploy.lock"
+if ! flock -w 900 9; then
+  echo "Another deploy is still running after 15 minutes." >&2
+  exit 1
+fi
+
 log() { printf '[deploy] %s\n' "$*"; }
 env_value() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1 | sed -e "s/^['\"]//" -e "s/['\"]$//"; }
 

@@ -1,0 +1,14 @@
+configuration-as-code
+job-dsl
+workflow-aggregator
+pipeline-graph-view
+pipeline-stage-view
+git
+github
+credentials-binding
+ssh-agent
+junit
+coverage
+htmlpublisher
+sonar
+timestamper

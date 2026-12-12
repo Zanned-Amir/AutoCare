@@ -21,6 +21,17 @@
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 		<awssdk.version>2.56.0</awssdk.version>
 		<spring-javaformat.version>0.0.48</spring-javaformat.version>
+		<!-- mvn test runs unit tests only; -Pfunctional runs the HTTP tests against a deployed app. -->
+		<surefire.groups></surefire.groups>
+		<!-- -DskipUTs=true: verify runs only the integration tests (Jenkins runs unit tests in their own stage). -->
+		<skipUTs>false</skipUTs>
+		<surefire.excludedGroups>integration,functional</surefire.excludedGroups>
+		<jacoco.version>0.8.16</jacoco.version>
+		<!-- Fails the build under 70 % line coverage; -Djacoco.haltOnFailure=false to only report. -->
+		<jacoco.haltOnFailure>true</jacoco.haltOnFailure>
+		<sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+		<sonar.coverage.jacoco.xmlReportPaths>${project.reporting.outputDirectory}/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+		<sonar.coverage.exclusions>**/*MapperImpl.java,**/AutocareApiApplication.java</sonar.coverage.exclusions>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -310,16 +321,142 @@
 					</execution>
 				</executions>
 			</plugin>
+			<!-- Unit tests (mvn test): everything not tagged integration or functional. -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
+					<skipTests>${skipUTs}</skipTests>
+					<groups>${surefire.groups}</groups>
+					<excludedGroups>${surefire.excludedGroups}</excludedGroups>
 					<systemPropertyVariables>
 						<spring.profiles.active>test</spring.profiles.active>
 					</systemPropertyVariables>
 				</configuration>
 			</plugin>
+			<!-- Integration tests (mvn verify): @Tag("integration"), whole app on Testcontainers, profile "test". -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<configuration>
+					<groups>integration</groups>
+					<includes>
+						<include>**/*Tests.java</include>
+						<include>**/*Test.java</include>
+					</includes>
+					<systemPropertyVariables>
+						<spring.profiles.active>test</spring.profiles.active>
+					</systemPropertyVariables>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- Coverage of unit + integration tests, merged into one report for Sonar and Jenkins. -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<configuration>
+					<excludes>
+						<exclude>**/*MapperImpl.class</exclude>
+						<exclude>tn/autocare/AutocareApiApplication.class</exclude>
+					</excludes>
+				</configuration>
+				<executions>
+					<execution>
+						<id>agent-unit</id>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>agent-integration</id>
+						<goals>
+							<goal>prepare-agent-integration</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>merge</id>
+						<phase>post-integration-test</phase>
+						<goals>
+							<goal>merge</goal>
+						</goals>
+						<configuration>
+							<fileSets>
+								<fileSet>
+									<directory>${project.build.directory}</directory>
+									<includes>
+										<include>jacoco.exec</include>
+										<include>jacoco-it.exec</include>
+									</includes>
+								</fileSet>
+							</fileSets>
+							<destFile>${project.build.directory}/jacoco-merged.exec</destFile>
+						</configuration>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+						<configuration>
+							<dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+							<outputDirectory>${project.reporting.outputDirectory}/jacoco</outputDirectory>
+						</configuration>
+					</execution>
+					<execution>
+						<id>coverage-check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+							<haltOnFailure>${jacoco.haltOnFailure}</haltOnFailure>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.70</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.sonarsource.scanner.maven</groupId>
+				<artifactId>sonar-maven-plugin</artifactId>
+				<version>${sonar-maven-plugin.version}</version>
+			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!--
+			Functional tests against a running AutoCare (after a deployment):
+			./mvnw test -Pfunctional -Dfunctional.baseUrl=https://autocare.meninx.tech/api -Dfunctional.demoPassword=...
+		-->
+		<profile>
+			<id>functional</id>
+			<properties>
+				<surefire.groups>functional</surefire.groups>
+				<surefire.excludedGroups>integration</surefire.excludedGroups>
+				<jacoco.skip>true</jacoco.skip>
+			</properties>
+		</profile>
+	</profiles>
 
 </project>

@@ -1,0 +1,93 @@
+# CI on the pre-prod server: Jenkins + SonarQube (+ its PostgreSQL).
+# Lives in /opt/autocare/ci with its .env (secrets, never committed). Both UIs are on
+# 127.0.0.1 only; Nginx publishes them as https://jenkins.autocare.meninx.tech and
+# https://sonar.autocare.meninx.tech.
+#
+#   docker compose --env-file .env up -d --build
+name: autocare-ci
+
+x-base: &base
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  jenkins:
+    <<: *base
+    build: .
+    image: autocare-jenkins:local
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?}
+      JENKINS_BRANCH: ${JENKINS_BRANCH:-main}
+      SONAR_TOKEN: ${SONAR_TOKEN:-not-set-yet}
+      DOCKERHUB_USER: ${DOCKERHUB_USER:?}
+      DOCKERHUB_TOKEN: ${DOCKERHUB_TOKEN:?}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+    # The Docker group of the host, so the pipeline can build images and run Testcontainers.
+    group_add:
+      - "${DOCKER_GID:?}"
+    extra_hosts:
+      # The host itself: Testcontainers ports and SSH for the deploy.
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${JENKINS_PORT:-18090}:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./secrets/preprod_ssh_key:/run/secrets/preprod_ssh_key:ro
+    mem_limit: 3g
+    cpus: 2.0
+    networks: [ci]
+
+  sonarqube:
+    <<: *base
+    image: sonarqube:community
+    depends_on:
+      sonar-db:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?}
+      SONAR_WEB_JAVAADDITIONALOPTS: -Xmx512m
+      SONAR_CE_JAVAADDITIONALOPTS: -Xmx512m
+      SONAR_SEARCH_JAVAADDITIONALOPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:${SONAR_PORT:-19000}:9000"
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_extensions:/opt/sonarqube/extensions
+      - sonar_logs:/opt/sonarqube/logs
+    mem_limit: 2500m
+    cpus: 1.5
+    networks: [ci]
+
+  sonar-db:
+    <<: *base
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sonar
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?}
+    volumes:
+      - sonar_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonar"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+    networks: [ci]
+
+networks:
+  ci:
+
+volumes:
+  jenkins_home:
+  sonar_data:
+  sonar_extensions:
+  sonar_logs:
+  sonar_db:

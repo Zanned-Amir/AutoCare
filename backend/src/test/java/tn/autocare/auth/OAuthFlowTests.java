@@ -15,6 +15,7 @@ import java.net.URI;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,6 +41,7 @@ import tn.autocare.auth.service.OAuthProviderClient;
  * OAuth sign-in and linking (template: identity/oauth). Providers are mocked; the rest is
  * real.
  */
+@Tag("integration")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

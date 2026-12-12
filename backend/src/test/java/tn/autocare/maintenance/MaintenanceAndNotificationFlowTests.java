@@ -16,6 +16,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +36,7 @@ import tn.autocare.maintenance.service.MaintenanceReminderService;
  * A completed request lands in the vehicle history; both sides are notified along the
  * way.
  */
+@Tag("integration")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

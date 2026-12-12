@@ -1,0 +1,84 @@
+# Jenkins Configuration as Code. Secrets come from the environment (deploy/jenkins/.env on
+# the server, never committed) and become Jenkins Credentials; the pipeline only uses them
+# through withCredentials / sshagent / withSonarQubeEnv.
+jenkins:
+  systemMessage: "AutoCare CI/CD: every push to ${JENKINS_BRANCH:-main} is built, tested, analysed, pushed to Docker Hub and deployed to https://autocare.meninx.tech"
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          name: AutoCare admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "https://jenkins.autocare.meninx.tech/"
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: sonarqube
+        serverUrl: "http://sonarqube:9000"
+        credentialsId: sonar-token
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              id: sonar-token
+              description: SonarQube analysis token
+              scope: GLOBAL
+              secret: "${SONAR_TOKEN}"
+          - usernamePassword:
+              id: dockerhub
+              description: Docker Hub user + Access Token
+              scope: GLOBAL
+              username: "${DOCKERHUB_USER}"
+              password: "${DOCKERHUB_TOKEN}"
+          - basicSSHUserPrivateKey:
+              id: preprod-ssh
+              description: SSH key of the autocare user (deploy)
+              scope: GLOBAL
+              username: autocare
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/run/secrets/preprod_ssh_key}"
+          - string:
+              id: demo-password
+              description: Password of the demo accounts (functional tests)
+              scope: GLOBAL
+              secret: "${DEMO_PASSWORD}"
+
+jobs:
+  - script: |
+      pipelineJob('autocare') {
+        displayName('AutoCare CI/CD')
+        description('Checkout, build, unit and integration tests, SonarQube + Quality Gate, package, Docker images, Docker Hub, deploy to https://autocare.meninx.tech, functional tests.')
+        properties {
+          githubProjectUrl('https://github.com/Zanned-Amir/AutoCare/')
+          pipelineTriggers {
+            triggers {
+              githubPush()
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('https://github.com/Zanned-Amir/AutoCare.git')
+                }
+                branch('*/${JENKINS_BRANCH:-main}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

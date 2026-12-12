@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +23,7 @@ import tn.autocare.TestcontainersConfiguration;
  * Pre-prod settings: demo data on, Turnstile on. Both classes use the same properties so
  * they share one application context.
  */
+@Tag("integration")
 @SpringBootTest(properties = { "autocare.demo.enabled=true", "autocare.demo.password=Demo@123456",
 		"autocare.turnstile.site-key=test-site-key", "autocare.turnstile.secret-key=test-secret-key" })
 @AutoConfigureMockMvc
