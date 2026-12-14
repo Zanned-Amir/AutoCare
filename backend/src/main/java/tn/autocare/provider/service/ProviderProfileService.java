@@ -56,7 +56,9 @@ public class ProviderProfileService {
 	 */
 	@Transactional
 	public void reindexProfile(Long organizationId) {
-		profileRepository.findByOrganizationId(organizationId)
+		// Same row lock as syncProfile: reading without it and saving the whole row could
+		// undo a sync running at the same time (an approval reverted to "not visible").
+		profileRepository.lockByOrganizationId(organizationId)
 			.ifPresent(profile -> profile.updateSearchText(buildSearchText(profile)));
 	}
 

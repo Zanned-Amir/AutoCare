@@ -32,6 +32,14 @@ class OrganizationFacadeImpl implements OrganizationFacade {
 	private final MemberPermissionCache memberPermissionCache;
 
 	@Override
+	public List<OrganizationSummary> listOrganizationsOwnedBy(Long userId) {
+		return organizationRepository.findAllByOwnerIdOrderByIdAsc(userId)
+			.stream()
+			.map(organizationMapper::toSummary)
+			.toList();
+	}
+
+	@Override
 	public Optional<OrganizationSummary> findOrganization(Long organizationId) {
 		return organizationRepository.findById(organizationId).map(organizationMapper::toSummary);
 	}

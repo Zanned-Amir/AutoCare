@@ -7,14 +7,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+
+import com.jayway.jsonpath.JsonPath;
 
 import tn.autocare.TestcontainersConfiguration;
 
@@ -30,6 +35,9 @@ class DemoDataTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	List<ApplicationRunner> runners;
 
 	@Test
 	void demoBusinessesArePublicWithTheirServices() throws Exception {
@@ -61,6 +69,53 @@ class DemoDataTests {
 			.content("{\"email\":\"bot@example.com\",\"password\":\"Secret@1234\",\"fullName\":\"Bot\"}"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("CAPTCHA_FAILED"));
+	}
+
+	/**
+	 * The bookings need the garages' services, which arrive after the first start
+	 * (event): a second start creates them. Garage Ennour then shows every status.
+	 */
+	@Test
+	void demoBookingsFillBothApps() throws Exception {
+		await().atMost(Duration.ofSeconds(15))
+			.untilAsserted(() -> mvc.perform(get("/providers").param("q", "Garage Ennour"))
+				.andExpect(jsonPath("$.content[0].services.length()").value(3)));
+		for (ApplicationRunner runner : runners) {
+			if (runner.getClass().getSimpleName().startsWith("Demo")) {
+				runner.run(new DefaultApplicationArguments());
+				runner.run(new DefaultApplicationArguments());
+			}
+		}
+
+		String client = token("client@demo.autocare.tn");
+		mvc.perform(get("/vehicles").header("Authorization", client)).andExpect(jsonPath("$.length()").value(1));
+		mvc.perform(get("/service-requests").header("Authorization", client))
+			.andExpect(jsonPath("$.page.totalElements").value(5));
+		mvc.perform(get("/vehicles").header("Authorization", token("cliente@demo.autocare.tn")))
+			.andExpect(jsonPath("$.length()").value(2));
+
+		String garage = token("garage.ennour@demo.autocare.tn");
+		String mine = mvc.perform(get("/organizations/mine").header("Authorization", garage))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		Integer organizationId = JsonPath.read(mine, "$[0].organization.id");
+		mvc.perform(get("/organizations/{id}/service-requests/counts", organizationId).header("Authorization", garage))
+			.andExpect(jsonPath("$.PENDING").value(3))
+			.andExpect(jsonPath("$.CONFIRMED").value(1))
+			.andExpect(jsonPath("$.IN_PROGRESS").value(1))
+			.andExpect(jsonPath("$.COMPLETED").value(1));
+	}
+
+	private String token(String email) throws Exception {
+		String body = mvc
+			.perform(post("/auth/h/login").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"" + email + "\",\"password\":\"Demo@123456\"}"))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		return "Bearer " + JsonPath.read(body, "$.accessToken");
 	}
 
 }
