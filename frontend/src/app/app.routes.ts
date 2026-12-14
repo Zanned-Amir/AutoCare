@@ -31,20 +31,20 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'AutoCare TN - Entretien auto en Tunisie',
+        title: 'AutoCare TN · Entretien auto en Tunisie',
         data: { fullBleed: true },
         loadComponent: () => import('./pages/public/home.page').then((m) => m.HomePage),
       },
       {
         path: 'providers',
-        title: 'Trouver un pro - AutoCare TN',
+        title: 'Trouver un pro · AutoCare TN',
         data: { fullBleed: true, hideFooter: true },
         loadComponent: () =>
           import('./pages/public/providers/provider-search.page').then((m) => m.ProviderSearchPage),
       },
       {
         path: 'providers/:organizationId',
-        title: 'Professionnel - AutoCare TN',
+        title: 'Professionnel · AutoCare TN',
         loadComponent: () =>
           import('./pages/public/providers/provider-profile.page').then(
             (m) => m.ProviderProfilePage,
@@ -52,21 +52,21 @@ export const routes: Routes = [
       },
       {
         path: 'diagnostic',
-        title: 'Diagnostic - AutoCare TN',
+        title: 'Diagnostic · AutoCare TN',
         canActivate: [requirePermission(DiagnosticPermissions.DIAGNOSTIC_USE)],
         loadComponent: () =>
           import('./pages/client/diagnostic/diagnostic.page').then((m) => m.DiagnosticPage),
       },
       {
         path: 'assistant',
-        title: 'Samir Soupape, assistant IA - AutoCare TN',
+        title: 'Samir Soupape, assistant IA · AutoCare TN',
         canActivate: [requirePermission(AssistantPermissions.ASSISTANT_USE)],
         loadComponent: () =>
           import('./pages/client/assistant/assistant.page').then((m) => m.AssistantPage),
       },
       {
         path: 'organizations/new',
-        title: 'Créer mon entreprise - AutoCare TN',
+        title: 'Créer mon entreprise · AutoCare TN',
         canActivate: [requirePermission(OrganizationPermissions.ORGANIZATION_CREATE)],
         loadComponent: () =>
           import('./pages/client/organizations/new-organization.page').then(
@@ -75,7 +75,7 @@ export const routes: Routes = [
       },
       {
         path: 'requests/new',
-        title: 'Nouvelle demande - AutoCare TN',
+        title: 'Nouvelle demande · AutoCare TN',
         canActivate: [requirePermission(ServiceRequestPermissions.REQUEST_CREATE)],
         loadComponent: () =>
           import('./pages/client/requests/new-request.page').then((m) => m.NewRequestPage),
@@ -86,14 +86,14 @@ export const routes: Routes = [
         children: [
           {
             path: 'vehicles',
-            title: 'Mes véhicules - AutoCare TN',
+            title: 'Mes véhicules · AutoCare TN',
             canActivate: [requirePermission(VehiclePermissions.VEHICLE_READ)],
             loadComponent: () =>
               import('./pages/client/vehicles/my-vehicles.page').then((m) => m.MyVehiclesPage),
           },
           {
             path: 'vehicles/:vehicleId',
-            title: 'Mon véhicule - AutoCare TN',
+            title: 'Mon véhicule · AutoCare TN',
             canActivate: [requirePermission(VehiclePermissions.VEHICLE_READ)],
             loadComponent: () =>
               import('./pages/client/vehicles/vehicle-detail.page').then(
@@ -102,14 +102,14 @@ export const routes: Routes = [
           },
           {
             path: 'requests',
-            title: 'Mes demandes - AutoCare TN',
+            title: 'Mes demandes · AutoCare TN',
             canActivate: [requirePermission(ServiceRequestPermissions.REQUEST_READ)],
             loadComponent: () =>
               import('./pages/client/requests/my-requests.page').then((m) => m.MyRequestsPage),
           },
           {
             path: 'requests/:requestId',
-            title: 'Ma demande - AutoCare TN',
+            title: 'Ma demande · AutoCare TN',
             canActivate: [requirePermission(ServiceRequestPermissions.REQUEST_READ)],
             loadComponent: () =>
               import('./pages/client/requests/request-detail.page').then(
@@ -118,7 +118,7 @@ export const routes: Routes = [
           },
           {
             path: 'organizations',
-            title: 'Espace pro - AutoCare TN',
+            title: 'Espace pro · AutoCare TN',
             canActivate: [requireAuth],
             loadComponent: () =>
               import('./pages/client/organizations/my-organizations.page').then(
@@ -128,21 +128,21 @@ export const routes: Routes = [
           { path: 'organizations/:organizationId', redirectTo: '/pro/:organizationId' },
           {
             path: 'account',
-            title: 'Mon compte - AutoCare TN',
+            title: 'Mon compte · AutoCare TN',
             canActivate: [requireAuth],
             loadComponent: () =>
               import('./pages/client/account/account.page').then((m) => m.AccountPage),
           },
           {
             path: 'support',
-            title: 'Support - AutoCare TN',
+            title: 'Support · AutoCare TN',
             canActivate: [requireAuth],
             loadComponent: () =>
               import('./pages/client/support/support-list.page').then((m) => m.SupportListPage),
           },
           {
             path: 'support/:publicId',
-            title: 'Ma demande de support - AutoCare TN',
+            title: 'Ma demande de support · AutoCare TN',
             canActivate: [requireAuth],
             loadComponent: () =>
               import('./pages/client/support/support-ticket.page').then((m) => m.SupportTicketPage),
@@ -157,14 +157,14 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
-        title: 'Connexion - AutoCare TN',
+        title: 'Connexion · AutoCare TN',
         data: { brand: 'login' },
         canActivate: [requireGuest],
         loadComponent: () => import('./pages/public/auth/login.page').then((m) => m.LoginPage),
       },
       {
         path: 'register',
-        title: 'Créer un compte - AutoCare TN',
+        title: 'Créer un compte · AutoCare TN',
         data: { brand: 'register' },
         canActivate: [requireGuest],
         loadComponent: () =>
@@ -172,7 +172,7 @@ export const routes: Routes = [
       },
       {
         path: 'onboarding',
-        title: 'Bienvenue - AutoCare TN',
+        title: 'Bienvenue · AutoCare TN',
         data: { brand: 'welcome', wide: true },
         canActivate: [requireOnboarding],
         loadComponent: () =>
@@ -180,7 +180,7 @@ export const routes: Routes = [
       },
       {
         path: 'forgot-password',
-        title: 'Mot de passe oublié - AutoCare TN',
+        title: 'Mot de passe oublié · AutoCare TN',
         data: { brand: 'forgot' },
         canActivate: [requireGuest],
         loadComponent: () =>
@@ -188,42 +188,42 @@ export const routes: Routes = [
       },
       {
         path: 'reset-link-sent',
-        title: 'E-mail envoyé - AutoCare TN',
+        title: 'E-mail envoyé · AutoCare TN',
         data: { brand: 'sent' },
         loadComponent: () =>
           import('./pages/public/auth/reset-link-sent.page').then((m) => m.ResetLinkSentPage),
       },
       {
         path: 'verify-otp',
-        title: 'Code de vérification - AutoCare TN',
+        title: 'Code de vérification · AutoCare TN',
         data: { brand: 'otp' },
         loadComponent: () =>
           import('./pages/public/auth/verify-otp.page').then((m) => m.VerifyOtpPage),
       },
       {
         path: 'auth-success',
-        title: 'C’est fait - AutoCare TN',
+        title: 'C’est fait · AutoCare TN',
         data: { brand: 'success' },
         loadComponent: () =>
           import('./pages/public/auth/auth-success.page').then((m) => m.AuthSuccessPage),
       },
       {
         path: 'reset-password',
-        title: 'Nouveau mot de passe - AutoCare TN',
+        title: 'Nouveau mot de passe · AutoCare TN',
         data: { brand: 'reset' },
         loadComponent: () =>
           import('./pages/public/auth/reset-password.page').then((m) => m.ResetPasswordPage),
       },
       {
         path: 'verify-email',
-        title: 'Vérification de l’e-mail - AutoCare TN',
+        title: 'Vérification de l’e-mail · AutoCare TN',
         data: { brand: 'sent' },
         loadComponent: () =>
           import('./pages/public/auth/verify-email.page').then((m) => m.VerifyEmailPage),
       },
       {
         path: 'confirm-email-change',
-        title: 'Nouvel e-mail - AutoCare TN',
+        title: 'Nouvel e-mail · AutoCare TN',
         data: { brand: 'sent' },
         loadComponent: () =>
           import('./pages/public/auth/confirm-email-change.page').then(
@@ -232,21 +232,21 @@ export const routes: Routes = [
       },
       {
         path: 'invitations',
-        title: 'Invitation - AutoCare TN',
+        title: 'Invitation · AutoCare TN',
         data: { brand: 'login' },
         loadComponent: () =>
           import('./pages/public/auth/invitation.page').then((m) => m.InvitationPage),
       },
       {
         path: 'oauth/callback',
-        title: 'Connexion - AutoCare TN',
+        title: 'Connexion · AutoCare TN',
         data: { brand: 'login' },
         loadComponent: () =>
           import('./pages/public/auth/oauth-callback.page').then((m) => m.OAuthCallbackPage),
       },
       {
         path: 'admin/login',
-        title: 'Connexion équipe - AutoCare',
+        title: 'Connexion équipe · AutoCare TN',
         data: { brand: 'staff' },
         loadComponent: () =>
           import('./pages/admin/auth/admin-login.page').then((m) => m.AdminLoginPage),
@@ -260,56 +260,56 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Tableau de bord - Espace pro',
+        title: 'Tableau de bord · Espace pro · AutoCare TN',
         data: { heading: 'Tableau de bord' },
         loadComponent: () =>
           import('./pages/provider/pro-dashboard.page').then((m) => m.ProDashboardPage),
       },
       {
         path: 'calendar',
-        title: 'Agenda - Espace pro',
+        title: 'Agenda · Espace pro · AutoCare TN',
         data: { heading: 'Agenda' },
         loadComponent: () =>
           import('./pages/provider/pro-calendar.page').then((m) => m.ProCalendarPage),
       },
       {
         path: 'reviews',
-        title: 'Avis - Espace pro',
+        title: 'Avis · Espace pro · AutoCare TN',
         data: { heading: 'Avis clients' },
         loadComponent: () =>
           import('./pages/provider/pro-reviews.page').then((m) => m.ProReviewsPage),
       },
       {
         path: 'requests',
-        title: 'Demandes - Espace pro',
+        title: 'Demandes · Espace pro · AutoCare TN',
         data: { heading: 'Demandes' },
         loadComponent: () =>
           import('./pages/provider/pro-requests.page').then((m) => m.ProRequestsPage),
       },
       {
         path: 'services',
-        title: 'Services - Espace pro',
+        title: 'Services · Espace pro · AutoCare TN',
         data: { heading: 'Services et tarifs' },
         loadComponent: () =>
           import('./pages/provider/pro-services.page').then((m) => m.ProServicesPage),
       },
       {
         path: 'history',
-        title: 'Interventions - Espace pro',
+        title: 'Interventions · Espace pro · AutoCare TN',
         data: { heading: 'Interventions' },
         loadComponent: () =>
           import('./pages/provider/pro-history.page').then((m) => m.ProHistoryPage),
       },
       {
         path: 'profile',
-        title: 'Profil - Espace pro',
+        title: 'Profil · Espace pro · AutoCare TN',
         data: { heading: 'Profil et carte' },
         loadComponent: () =>
           import('./pages/provider/pro-profile.page').then((m) => m.ProProfilePage),
       },
       {
         path: 'team',
-        title: 'Équipe - Espace pro',
+        title: 'Équipe · Espace pro · AutoCare TN',
         data: { heading: 'Équipe' },
         loadComponent: () => import('./pages/provider/pro-team.page').then((m) => m.ProTeamPage),
       },
@@ -323,14 +323,14 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', canActivate: [adminHome], children: [] },
       {
         path: 'dashboard',
-        title: 'Tableau de bord - Admin',
+        title: 'Tableau de bord · Admin · AutoCare TN',
         data: { heading: 'Tableau de bord' },
         loadComponent: () =>
           import('./pages/admin/dashboard/admin-dashboard.page').then((m) => m.AdminDashboardPage),
       },
       {
         path: 'helpdesk',
-        title: 'Support - Admin',
+        title: 'Support · Admin · AutoCare TN',
         data: { heading: 'Support' },
         canActivate: [requireBackoffice(HelpdeskPermissions.TICKET_MANAGE)],
         loadComponent: () =>
@@ -338,7 +338,7 @@ export const routes: Routes = [
       },
       {
         path: 'helpdesk/:publicId',
-        title: 'Demande - Admin',
+        title: 'Demande · Admin · AutoCare TN',
         data: { heading: 'Demande de support' },
         canActivate: [requireBackoffice(HelpdeskPermissions.TICKET_MANAGE)],
         loadComponent: () =>
@@ -346,7 +346,7 @@ export const routes: Routes = [
       },
       {
         path: 'diagnostics',
-        title: 'Diagnostic - Admin',
+        title: 'Diagnostic · Admin · AutoCare TN',
         data: { heading: 'Diagnostic guidé' },
         canActivate: [requireBackoffice(DiagnosticPermissions.DIAGNOSTIC_MANAGE)],
         loadComponent: () =>
@@ -356,7 +356,7 @@ export const routes: Routes = [
       },
       {
         path: 'api-keys',
-        title: 'Clés API - Admin',
+        title: 'Clés API · Admin · AutoCare TN',
         data: { heading: 'Clés API' },
         canActivate: [requireBackoffice(ApiKeyPermissions.MANAGE)],
         loadComponent: () =>
@@ -364,7 +364,7 @@ export const routes: Routes = [
       },
       {
         path: 'catalog',
-        title: 'Catalogue - Admin',
+        title: 'Catalogue · Admin · AutoCare TN',
         data: { heading: 'Catalogue' },
         canActivate: [requireBackoffice(CatalogPermissions.SERVICE_READ)],
         loadComponent: () =>
@@ -372,7 +372,7 @@ export const routes: Routes = [
       },
       {
         path: 'users',
-        title: 'Utilisateurs - Admin',
+        title: 'Utilisateurs · Admin · AutoCare TN',
         data: { heading: 'Utilisateurs' },
         canActivate: [requireBackoffice(UserPermissions.USER_READ)],
         loadComponent: () =>
@@ -380,7 +380,7 @@ export const routes: Routes = [
       },
       {
         path: 'users/:userId',
-        title: 'Utilisateur - Admin',
+        title: 'Utilisateur · Admin · AutoCare TN',
         data: { heading: 'Utilisateur' },
         canActivate: [requireBackoffice(UserPermissions.USER_READ)],
         loadComponent: () =>
@@ -388,7 +388,7 @@ export const routes: Routes = [
       },
       {
         path: 'requests',
-        title: 'Demandes - Admin',
+        title: 'Demandes · Admin · AutoCare TN',
         data: { heading: 'Demandes' },
         canActivate: [requireBackoffice(ServiceRequestPermissions.REQUEST_READ)],
         loadComponent: () =>
@@ -396,7 +396,7 @@ export const routes: Routes = [
       },
       {
         path: 'organizations',
-        title: 'Entreprises - Admin',
+        title: 'Entreprises · Admin · AutoCare TN',
         data: { heading: 'Entreprises' },
         canActivate: [requireBackoffice(OrganizationPermissions.ORGANIZATION_APPROVE)],
         loadComponent: () =>
@@ -406,7 +406,7 @@ export const routes: Routes = [
       },
       {
         path: 'organizations/new',
-        title: 'Nouvelle entreprise - Admin',
+        title: 'Nouvelle entreprise · Admin · AutoCare TN',
         data: { heading: 'Nouvelle entreprise' },
         canActivate: [requireBackoffice(OrganizationPermissions.ORGANIZATION_CREATE)],
         loadComponent: () =>
@@ -416,7 +416,7 @@ export const routes: Routes = [
       },
       {
         path: 'roles',
-        title: 'Rôles - Admin',
+        title: 'Rôles · Admin · AutoCare TN',
         data: { heading: 'Rôles & permissions' },
         canActivate: [requireBackoffice(RolePermissions.ROLE_READ)],
         loadComponent: () =>
@@ -424,7 +424,7 @@ export const routes: Routes = [
       },
       {
         path: 'roles/new',
-        title: 'Nouveau rôle - Admin',
+        title: 'Nouveau rôle · Admin · AutoCare TN',
         data: { heading: 'Nouveau rôle' },
         canActivate: [requireBackoffice(RolePermissions.ROLE_MANAGE)],
         loadComponent: () =>
@@ -432,7 +432,7 @@ export const routes: Routes = [
       },
       {
         path: 'roles/:roleId',
-        title: 'Rôle - Admin',
+        title: 'Rôle · Admin · AutoCare TN',
         data: { heading: 'Rôle' },
         canActivate: [requireBackoffice(RolePermissions.ROLE_READ)],
         loadComponent: () =>
@@ -440,14 +440,14 @@ export const routes: Routes = [
       },
       {
         path: 'profile',
-        title: 'Mon profil - Admin',
+        title: 'Mon profil · Admin · AutoCare TN',
         data: { heading: 'Mon profil' },
         loadComponent: () =>
           import('./pages/admin/profile/admin-profile.page').then((m) => m.AdminProfilePage),
       },
       {
         path: 'organizations/:organizationId',
-        title: 'Entreprise - Admin',
+        title: 'Entreprise · Admin · AutoCare TN',
         data: { heading: 'Entreprise' },
         canActivate: [requireBackoffice(OrganizationPermissions.ORGANIZATION_APPROVE)],
         loadComponent: () =>
