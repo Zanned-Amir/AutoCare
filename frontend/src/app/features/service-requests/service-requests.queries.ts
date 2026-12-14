@@ -17,6 +17,7 @@ import {
   locationLabels,
   quoteStatusLabels,
   requestStatusLabels,
+  vehicleName,
 } from './service-requests.types';
 
 export const requestKeys = {
@@ -59,7 +60,7 @@ const requestColumns: CsvColumn<ServiceRequest>[] = [
   { label: 'Gouvernorat', value: (r) => r.organization?.governorate },
   {
     label: 'Véhicule',
-    value: (r) => (r.vehicle ? `${r.vehicle.brand} ${r.vehicle.model} ${r.vehicle.year}` : ''),
+    value: (r) => (r.vehicle ? vehicleName(r.vehicle) : ''),
   },
   { label: 'Immatriculation', value: (r) => r.vehicle?.plate },
   { label: 'Date souhaitée', value: (r) => r.desiredDate },

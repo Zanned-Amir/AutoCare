@@ -18,6 +18,7 @@ import {
   locationLabels,
   quoteStatusLabels,
   requestStatusLabels,
+  vehicleName,
 } from '../service-requests.types';
 import { RequestChat } from './request-chat';
 import { RequestStatusBadge } from './request-status-badge';
@@ -64,7 +65,12 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full' });
                   }
                 </p>
               </div>
-              <app-request-status-badge [status]="request.status" />
+              <div class="flex items-center gap-2">
+                @if (request.walkIn) {
+                  <app-badge tone="neutral">Sans rendez-vous</app-badge>
+                }
+                <app-request-status-badge [status]="request.status" />
+              </div>
             </div>
             <div class="grid gap-2 text-body-sm sm:grid-cols-2">
               @if (request.customer; as customer) {
@@ -77,10 +83,17 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full' });
               }
               @if (request.vehicle; as vehicle) {
                 <p>
-                  <span class="text-foreground-muted">Véhicule :</span> {{ vehicle.brand }}
-                  {{ vehicle.model }} {{ vehicle.year }} ·
-                  <span class="text-plate">{{ formatNumber(vehicle.mileage) }} km</span>
+                  <span class="text-foreground-muted">Véhicule :</span> {{ vehicleName(vehicle) }}
+                  @if (vehicle.mileage !== null) {
+                    · <span class="text-plate">{{ formatNumber(vehicle.mileage) }} km</span>
+                  }
+                  @if (vehicle.plate) {
+                    · <span class="text-plate">{{ vehicle.plate }}</span>
+                  }
                 </p>
+              }
+              @if (request.assignee?.fullName; as assignee) {
+                <p><span class="text-foreground-muted">Assignée à :</span> {{ assignee }}</p>
               }
             </div>
             @if (request.diagnostic?.possibleCause; as cause) {
@@ -330,6 +343,7 @@ export class ProviderRequestsPanel {
   protected readonly locationLabels = locationLabels;
   protected readonly inputClasses = inputClasses;
   protected readonly formatNumber = formatNumber;
+  protected readonly vehicleName = vehicleName;
   protected readonly filter = signal<RequestStatus>('PENDING');
   protected readonly page = signal(0);
   protected readonly requests = injectOrganizationRequestsQuery(
