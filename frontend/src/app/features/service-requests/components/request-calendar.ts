@@ -10,6 +10,7 @@ import {
   ServiceRequest,
   locationLabels,
   requestStatusLabels,
+  vehicleName,
 } from '../service-requests.types';
 import { RequestChat } from './request-chat';
 import { RequestStatusBadge } from './request-status-badge';
@@ -222,7 +223,7 @@ interface Day {
         <span class="truncate text-caption text-foreground-muted">
           {{ request.customer?.fullName }}
           @if (request.vehicle; as vehicle) {
-            · {{ vehicle.brand }} {{ vehicle.model }}
+            · {{ vehicle.brand }} {{ vehicle.model ?? '' }}
           }
         </span>
       </button>
@@ -243,20 +244,36 @@ interface Day {
                 <dt class="text-caption text-foreground-muted">Client</dt>
                 <dd class="text-foreground">{{ customer.fullName }}</dd>
                 <dd class="text-foreground-secondary">
-                  {{ customer.phone ?? 'Pas de téléphone' }} · {{ customer.email }}
+                  {{ customer.phone ?? 'Pas de téléphone' }}
+                  @if (customer.email) {
+                    · {{ customer.email }}
+                  }
                 </dd>
+                @if (request.walkIn) {
+                  <dd class="text-caption text-foreground-muted">
+                    Sans rendez-vous, client sans compte
+                  </dd>
+                }
               </div>
             }
             @if (request.vehicle; as vehicle) {
               <div>
                 <dt class="text-caption text-foreground-muted">Véhicule</dt>
                 <dd class="text-foreground">
-                  {{ vehicle.brand }} {{ vehicle.model }} ({{ vehicle.year }}) ·
-                  {{ vehicle.mileage }} km
+                  {{ vehicleName(vehicle) }}
+                  @if (vehicle.mileage !== null) {
+                    · {{ vehicle.mileage }} km
+                  }
                   @if (vehicle.plate) {
                     · <span class="text-plate">{{ vehicle.plate }}</span>
                   }
                 </dd>
+              </div>
+            }
+            @if (request.assignee?.fullName; as assignee) {
+              <div>
+                <dt class="text-caption text-foreground-muted">Assignée à</dt>
+                <dd class="text-foreground">{{ assignee }}</dd>
               </div>
             }
             <div>
@@ -311,6 +328,7 @@ export class RequestCalendar {
   protected readonly weekdays = WEEKDAYS;
   protected readonly labels = requestStatusLabels;
   protected readonly locations = locationLabels;
+  protected readonly vehicleName = vehicleName;
   protected readonly legend: RequestStatus[] = ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED'];
   protected readonly views: SegmentOption<View>[] = [
     { value: 'month', label: 'Mois' },

@@ -13,9 +13,14 @@ export const REQUEST_STATUSES = [
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 export type LocationType = 'HOME' | 'AT_PROVIDER';
 
-/** Mirrors the backend ServiceRequestResponse. `customer` is only sent to the provider. */
+/**
+ * Mirrors the backend ServiceRequestResponse. `customer` is only sent to the provider.
+ * A walk-in is booked by the garage for someone without the app: its customer has no id or
+ * e-mail, and its vehicle is free text (brand only, plus the plate).
+ */
 export interface ServiceRequest {
   id: number;
+  walkIn: boolean;
   status: RequestStatus;
   desiredDate: string;
   /** "HH:mm:ss" when the client booked a time slot. */
@@ -27,21 +32,36 @@ export interface ServiceRequest {
   cancellationReason: string | null;
   service: { id: number; name: string | null };
   organization: { id: number; name: string; governorate: string; city: string } | null;
-  vehicle: {
-    id: number;
-    brand: string;
-    model: string;
-    year: number;
-    mileage: number;
-    plate: string | null;
+  vehicle: RequestVehicle | null;
+  customer: {
+    id: number | null;
+    fullName: string;
+    phone: string | null;
+    email: string | null;
   } | null;
-  customer: { id: number; fullName: string; phone: string | null; email: string } | null;
+  /** The team member doing the job; only sent to the garage. */
+  assignee?: { id: number; fullName: string | null } | null;
   diagnostic: { id: number; possibleCause: string | null } | null;
   /** The provider's price for this request; null until sent. */
   quote: Quote | null;
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
+}
+
+export interface RequestVehicle {
+  id: number | null;
+  brand: string;
+  model: string | null;
+  year: number | null;
+  mileage: number | null;
+  plate: string | null;
+}
+
+/** "Peugeot 208 (2019)", or just the free text of a walk-in. */
+export function vehicleName(vehicle: RequestVehicle): string {
+  const name = [vehicle.brand, vehicle.model].filter(Boolean).join(' ');
+  return vehicle.year ? `${name} (${vehicle.year})` : name;
 }
 
 /** A bookable time of a provider ("HH:mm:ss") and the places left (0 = full). */

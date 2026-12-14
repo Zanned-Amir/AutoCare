@@ -23,6 +23,7 @@ import {
   ServiceRequest,
   locationLabels,
   requestStatusLabels,
+  vehicleName,
 } from '@features/service-requests/service-requests.types';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 import { formatNumber } from '@shared/utils/number';
@@ -267,8 +268,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                 <div>
                   <dt class="text-caption text-foreground-muted">Véhicule</dt>
                   <dd>
-                    {{ vehicle.brand }} {{ vehicle.model }} ({{ vehicle.year }}) ·
-                    <span class="text-plate">{{ formatNumber(vehicle.mileage) }} km</span>
+                    {{ vehicleName(vehicle) }}
+                    @if (vehicle.mileage !== null) {
+                      · <span class="text-plate">{{ formatNumber(vehicle.mileage) }} km</span>
+                    }
                     @if (vehicle.plate) {
                       · <span class="text-plate">{{ vehicle.plate }}</span>
                     }
@@ -296,7 +299,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
               @if (request.customer; as customer) {
                 <div>
                   <dt class="text-caption text-foreground-muted">Contact</dt>
-                  <dd>{{ customer.email }} · {{ customer.phone ?? '—' }}</dd>
+                  <dd>{{ customer.email ?? 'Sans compte' }} · {{ customer.phone ?? '—' }}</dd>
                 </div>
               }
             </dl>
@@ -344,6 +347,7 @@ export class AdminRequestsPage {
   protected readonly statuses = REQUEST_STATUSES;
   protected readonly statusLabels = requestStatusLabels;
   protected readonly locationLabels = locationLabels;
+  protected readonly vehicleName = vehicleName;
   protected readonly inputClasses = inputClasses;
   protected readonly formatNumber = formatNumber;
 
