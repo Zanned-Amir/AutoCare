@@ -68,7 +68,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full' });
               <a class="text-primary underline" [routerLink]="['/vehicles', vehicle.id]"
                 >{{ vehicle.brand }} {{ vehicle.model }}</a
               >
-              · <span class="text-plate">{{ formatNumber(vehicle.mileage) }} km</span>
+              @if (vehicle.mileage !== null) {
+                · <span class="text-plate">{{ formatNumber(vehicle.mileage) }} km</span>
+              }
             </p>
           }
           @if (request.diagnostic?.possibleCause; as cause) {
