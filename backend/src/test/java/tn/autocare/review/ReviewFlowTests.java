@@ -17,12 +17,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
 
 @SpringBootTest
@@ -34,6 +36,9 @@ class ReviewFlowTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Test
 	void clientReviewsACompletedRequestOnceAndTheProviderReplies() throws Exception {
@@ -117,6 +122,7 @@ class ReviewFlowTests {
 		String body = body(mvc.perform(post("/auth/c/register").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"" + UUID.randomUUID() + "@example.com\",\"password\":\"Secret@1234\",\"fullName\":\""
 					+ name + "\"}")));
+		TestAccounts.confirmEmail(jdbc, body);
 		return "Bearer " + JsonPath.read(body, "$.accessToken");
 	}
 

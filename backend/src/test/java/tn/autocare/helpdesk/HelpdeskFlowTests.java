@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
 import tn.autocare.helpdesk.service.SlaMonitor;
 import tn.autocare.shared.mail.MailMessage;
@@ -198,6 +199,7 @@ class HelpdeskFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
+		TestAccounts.confirmEmail(jdbc, body);
 		return toSession(email, body);
 	}
 
