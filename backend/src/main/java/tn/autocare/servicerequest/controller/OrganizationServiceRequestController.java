@@ -14,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,7 +26,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import tn.autocare.servicerequest.api.RequestStatus;
 import tn.autocare.servicerequest.api.ServiceRequestPermissions;
+import tn.autocare.servicerequest.dto.AssignServiceRequestRequest;
+import tn.autocare.servicerequest.dto.CancelServiceRequestRequest;
 import tn.autocare.servicerequest.dto.CompleteServiceRequestRequest;
+import tn.autocare.servicerequest.dto.CreateWalkInRequest;
 import tn.autocare.servicerequest.dto.OrganizationInsightsResponse;
 import tn.autocare.servicerequest.dto.PostRequestMessageRequest;
 import tn.autocare.servicerequest.dto.RejectServiceRequestRequest;
@@ -57,9 +61,10 @@ public class OrganizationServiceRequestController {
 	@PreAuthorize(CAN + ServiceRequestPermissions.REQUEST_READ + "')")
 	public PagedModel<ServiceRequestResponse> listOrganizationServiceRequests(@PathVariable Long organizationId,
 			@RequestParam(required = false) RequestStatus status,
+			@RequestParam(defaultValue = "false") boolean assignedToMe,
 			@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-		return new PagedModel<>(
-				providerRequestService.listOrganizationServiceRequests(organizationId, status, pageable));
+		return new PagedModel<>(providerRequestService.listOrganizationServiceRequests(organizationId, status,
+				assignedToMe ? CurrentUser.id() : null, pageable));
 	}
 
 	/** Calendar of the workspace: requests by desired day, every status, oldest first. */
@@ -135,6 +140,34 @@ public class OrganizationServiceRequestController {
 	public ServiceRequestResponse sendServiceRequestQuote(@PathVariable Long organizationId,
 			@PathVariable Long requestId, @Valid @RequestBody SendQuoteRequest request) {
 		return providerRequestService.sendServiceRequestQuote(organizationId, requestId, request);
+	}
+
+	/**
+	 * A customer without the app (came in or called), booked by the garage and confirmed.
+	 */
+	@PostMapping("/walk-ins")
+	@ResponseStatus(HttpStatus.CREATED)
+	@PreAuthorize(CAN + ServiceRequestPermissions.REQUEST_ACCEPT + "')")
+	public ServiceRequestResponse createWalkIn(@PathVariable Long organizationId,
+			@Valid @RequestBody CreateWalkInRequest request) {
+		return providerRequestService.createWalkIn(organizationId, request, CurrentUser.id());
+	}
+
+	@PostMapping("/{requestId}/cancel")
+	@PreAuthorize(CAN + ServiceRequestPermissions.REQUEST_ACCEPT + "')")
+	public ServiceRequestResponse cancelWalkIn(@PathVariable Long organizationId, @PathVariable Long requestId,
+			@Valid @RequestBody(required = false) CancelServiceRequestRequest request) {
+		return providerRequestService.cancelWalkIn(organizationId, requestId, CurrentUser.id(),
+				request == null ? null : request.reason());
+	}
+
+	/** Gives the job to a team member ({@code userId} null unassigns it). */
+	@PutMapping("/{requestId}/assignee")
+	@PreAuthorize(CAN + ServiceRequestPermissions.REQUEST_ACCEPT + "')")
+	public ServiceRequestResponse assignServiceRequest(@PathVariable Long organizationId, @PathVariable Long requestId,
+			@RequestBody AssignServiceRequestRequest request) {
+		return providerRequestService.assignServiceRequest(organizationId, requestId, request.userId(),
+				CurrentUser.id());
 	}
 
 	@PostMapping("/{requestId}/start")

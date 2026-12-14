@@ -14,11 +14,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import tn.autocare.organization.api.OrganizationFacade;
+import tn.autocare.provider.api.ProviderFacade;
 import tn.autocare.servicerequest.api.RequestStatus;
+import tn.autocare.servicerequest.api.ServiceRequestAssigned;
+import tn.autocare.servicerequest.api.ServiceRequestPermissions;
 import tn.autocare.servicerequest.api.ServiceRequestCompleted;
 import tn.autocare.servicerequest.api.ServiceRequestQuoted;
 import tn.autocare.servicerequest.api.ServiceRequestStatusChanged;
 import tn.autocare.servicerequest.dto.CompleteServiceRequestRequest;
+import tn.autocare.servicerequest.dto.CreateWalkInRequest;
 import tn.autocare.servicerequest.dto.SendQuoteRequest;
 import tn.autocare.servicerequest.dto.ServiceRequestResponse;
 import tn.autocare.servicerequest.dto.StatusChangeResponse;
@@ -50,12 +55,28 @@ public class ProviderRequestService {
 
 	private final ApplicationEventPublisher events;
 
+	private final OrganizationFacade organizationFacade;
+
+	private final ProviderFacade providerFacade;
+
+	private final SlotService slotService;
+
 	static final int MAX_CALENDAR_DAYS = 62;
 
+	/** {@code assigneeId}: only the jobs given to that member. */
 	public Page<ServiceRequestResponse> listOrganizationServiceRequests(Long organizationId,
-			@Nullable RequestStatus status, Pageable pageable) {
-		Page<ServiceRequest> page = status == null ? requestRepository.findAllByOrganizationId(organizationId, pageable)
-				: requestRepository.findAllByOrganizationIdAndStatus(organizationId, status, pageable);
+			@Nullable RequestStatus status, @Nullable Long assigneeId, Pageable pageable) {
+		Page<ServiceRequest> page;
+		if (assigneeId != null) {
+			page = status == null
+					? requestRepository.findAllByOrganizationIdAndAssigneeId(organizationId, assigneeId, pageable)
+					: requestRepository.findAllByOrganizationIdAndAssigneeIdAndStatus(organizationId, assigneeId,
+							status, pageable);
+		}
+		else {
+			page = status == null ? requestRepository.findAllByOrganizationId(organizationId, pageable)
+					: requestRepository.findAllByOrganizationIdAndStatus(organizationId, status, pageable);
+		}
 		List<ServiceRequestResponse> content = views.toResponses(page.getContent(), true);
 		return new PageImpl<>(content, page.getPageable(), page.getTotalElements());
 	}
@@ -114,6 +135,64 @@ public class ProviderRequestService {
 		return views.toResponse(request, true);
 	}
 
+	/**
+	 * A customer without the app (came in or called). Same checks as a client booking
+	 * except the vehicle, which is only a label; today or later, at a free slot if a time
+	 * is given.
+	 */
+	@Transactional
+	public ServiceRequestResponse createWalkIn(Long organizationId, CreateWalkInRequest walkIn, Long memberId) {
+		if (!providerFacade.isServiceOffered(organizationId, walkIn.serviceId(), false)) {
+			throw new AppException(ErrorCode.SERVICE_REQUEST_SERVICE_NOT_OFFERED, "Service not offered at the garage");
+		}
+		LocalDate today = LocalDate.now(ServiceRequestService.TUNIS);
+		if (walkIn.desiredDate().isBefore(today)
+				|| walkIn.desiredDate().isAfter(today.plusDays(ServiceRequestService.MAX_DAYS_AHEAD))) {
+			throw new AppException(ErrorCode.SERVICE_REQUEST_DATE_INVALID, "Date out of range");
+		}
+		if (walkIn.desiredTime() != null) {
+			slotService.checkSlotAvailable(organizationId, walkIn.desiredDate(), walkIn.desiredTime());
+		}
+		ServiceRequest saved = requestRepository
+			.save(ServiceRequest.walkIn(organizationId, walkIn.serviceId(), walkIn.desiredDate(), walkIn.desiredTime(),
+					walkIn.customerName(), walkIn.customerPhone(), walkIn.vehicle(), walkIn.plate(), walkIn.note()));
+		historyRepository.save(StatusChange.record(saved.getId(), null, RequestStatus.CONFIRMED, memberId, null));
+		return views.toResponse(saved, true);
+	}
+
+	/**
+	 * A walk-in that did not happen (no-show, called back). Client bookings are cancelled
+	 * by the client.
+	 */
+	@Transactional
+	public ServiceRequestResponse cancelWalkIn(Long organizationId, Long requestId, Long memberId,
+			@Nullable String reason) {
+		ServiceRequest request = find(organizationId, requestId);
+		if (!request.isWalkIn()) {
+			throw new AppException(ErrorCode.SERVICE_REQUEST_STATUS_INVALID,
+					"Only a walk-in is cancelled by the garage");
+		}
+		return changed(request, request.cancel(reason), memberId, blankToNull(reason));
+	}
+
+	/** The member must be active in the garage and able to see its requests. */
+	@Transactional
+	public ServiceRequestResponse assignServiceRequest(Long organizationId, Long requestId, @Nullable Long assigneeId,
+			Long memberId) {
+		ServiceRequest request = find(organizationId, requestId);
+		if (assigneeId != null && !organizationFacade.hasMemberPermission(organizationId, assigneeId,
+				ServiceRequestPermissions.REQUEST_READ)) {
+			throw new AppException(ErrorCode.VALIDATION_FAILED, "Not an active member of this garage");
+		}
+		Long previous = request.getAssigneeId();
+		request.assign(assigneeId);
+		if (assigneeId != null && !assigneeId.equals(previous)) {
+			events.publishEvent(new ServiceRequestAssigned(request.getId(), organizationId, request.getServiceId(),
+					assigneeId, memberId));
+		}
+		return views.toResponse(request, true);
+	}
+
 	@Transactional
 	public ServiceRequestResponse startServiceRequest(Long organizationId, Long requestId, Long memberId) {
 		ServiceRequest request = find(organizationId, requestId);
@@ -126,6 +205,10 @@ public class ProviderRequestService {
 			CompleteServiceRequestRequest report) {
 		ServiceRequest request = find(organizationId, requestId);
 		RequestStatus from = request.complete(ServiceRequestService.now());
+		if (request.isWalkIn()) {
+			// No vehicle in the app: nothing to add to a maintenance history.
+			return changed(request, from, memberId, blankToNull(report.result()));
+		}
 		VehicleDto vehicle = vehicleFacade.getVehicle(request.getVehicleId());
 		int mileage = vehicle.mileage();
 		if (report.mileage() != null && report.mileage() > vehicle.mileage()) {

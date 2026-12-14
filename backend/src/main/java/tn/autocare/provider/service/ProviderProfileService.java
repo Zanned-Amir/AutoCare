@@ -56,7 +56,7 @@ public class ProviderProfileService {
 	 */
 	@Transactional
 	public void reindexProfile(Long organizationId) {
-		profileRepository.findByOrganizationId(organizationId)
+		profileRepository.lockByOrganizationId(organizationId)
 			.ifPresent(profile -> profile.updateSearchText(buildSearchText(profile)));
 	}
 
