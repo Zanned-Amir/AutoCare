@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
 import tn.autocare.shared.mail.MailMessage;
 import tn.autocare.shared.mail.MailService;
@@ -42,6 +44,9 @@ class OrganizationInvitationFlowTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@MockitoBean
 	MailService mailService;
@@ -155,6 +160,7 @@ class OrganizationInvitationFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
+		TestAccounts.confirmEmail(jdbc, body);
 		return new User(email, "Bearer " + JsonPath.read(body, "$.accessToken"));
 	}
 

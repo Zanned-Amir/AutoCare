@@ -23,12 +23,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
 
 /**
@@ -49,6 +51,9 @@ class AdminBackofficeFlowTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Test
 	void adminSearchesEveryRequestAndSeesTodaysFigures() throws Exception {
@@ -278,6 +283,7 @@ class AdminBackofficeFlowTests {
 		String email = UUID.randomUUID() + "@example.com";
 		String body = body(mvc.perform(post("/auth/c/register").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"" + email + "\",\"password\":\"Secret@1234\",\"fullName\":\"" + name + "\"}")));
+		TestAccounts.confirmEmail(jdbc, body);
 		return new Account(JsonPath.read(body, "$.user.id"), email, "Bearer " + JsonPath.read(body, "$.accessToken"));
 	}
 

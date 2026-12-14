@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import tn.autocare.auth.api.AuthFacade;
 import tn.autocare.diagnostic.api.DiagnosticFacade;
 import tn.autocare.organization.api.OrganizationFacade;
 import tn.autocare.organization.api.OrganizationStatus;
@@ -50,6 +51,8 @@ public class ServiceRequestService {
 
 	private final ServiceRequestViews views;
 
+	private final AuthFacade authFacade;
+
 	private final VehicleFacade vehicleFacade;
 
 	private final OrganizationFacade organizationFacade;
@@ -64,6 +67,7 @@ public class ServiceRequestService {
 
 	@Transactional
 	public ServiceRequestResponse createServiceRequest(Long userId, CreateServiceRequestRequest request) {
+		authFacade.requireVerifiedEmail(userId);
 		if (!vehicleFacade.isVehicleOwnedBy(request.vehicleId(), userId)) {
 			throw AppException.notFound("Vehicle", request.vehicleId());
 		}

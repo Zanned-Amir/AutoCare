@@ -38,6 +38,8 @@ const messagesByCode: Record<string, string> = {
   INVALID_OTP: 'Ce code est faux ou a expiré.',
   INVALID_CURRENT_PASSWORD: 'Le mot de passe actuel est incorrect.',
   EMAIL_ALREADY_VERIFIED: 'Votre adresse e-mail est déjà confirmée.',
+  EMAIL_NOT_VERIFIED:
+    'Confirmez d’abord votre adresse e-mail : ouvrez le lien reçu, ou renvoyez-le depuis le bandeau en haut de la page.',
   ROLE_NAME_TAKEN: 'Un rôle porte déjà cet identifiant.',
   ROLE_SYSTEM_LOCKED: 'Ce rôle système ne peut pas être modifié de cette façon.',
   ROLE_IN_USE: 'Choisissez un rôle de remplacement pour ses membres.',

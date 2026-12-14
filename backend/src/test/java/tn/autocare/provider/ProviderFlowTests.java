@@ -19,12 +19,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
 
 @Tag("integration")
@@ -35,6 +37,9 @@ class ProviderFlowTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Test
 	void providerOffersServicesAndAppearsInSearchOnceApproved() throws Exception {
@@ -134,6 +139,7 @@ class ProviderFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
+		TestAccounts.confirmEmail(jdbc, body);
 		return "Bearer " + JsonPath.read(body, "$.accessToken");
 	}
 

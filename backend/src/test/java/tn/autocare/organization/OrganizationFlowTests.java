@@ -16,12 +16,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
 
 @Tag("integration")
@@ -35,6 +37,9 @@ class OrganizationFlowTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Test
 	void ownerCreatesOrganizationAndManagesMembers() throws Exception {
@@ -183,6 +188,7 @@ class OrganizationFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
+		TestAccounts.confirmEmail(jdbc, body);
 		return new User(email, "Bearer " + JsonPath.read(body, "$.accessToken"));
 	}
 

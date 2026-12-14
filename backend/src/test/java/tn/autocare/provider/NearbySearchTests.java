@@ -18,12 +18,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
 
 /** Providers placed on the map are found nearest first, with their distance. */
@@ -40,6 +42,9 @@ class NearbySearchTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Test
 	void nearestProvidersComeFirstAndRadiusFilters() throws Exception {
@@ -116,6 +121,7 @@ class NearbySearchTests {
 		String body = body(mvc.perform(post("/auth/c/register").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"" + UUID.randomUUID()
 					+ "@example.com\",\"password\":\"Secret@1234\",\"fullName\":\"Garage Geo\"}")));
+		TestAccounts.confirmEmail(jdbc, body);
 		return "Bearer " + JsonPath.read(body, "$.accessToken");
 	}
 
