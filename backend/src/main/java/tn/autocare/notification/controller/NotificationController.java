@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -18,9 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import tn.autocare.notification.api.NotificationPermissions;
 import tn.autocare.notification.dto.NotificationResponse;
+import tn.autocare.notification.dto.RegisterPushDeviceRequest;
+import tn.autocare.notification.dto.UnregisterPushDeviceRequest;
 import tn.autocare.notification.dto.UnreadCountResponse;
 import tn.autocare.notification.service.NotificationService;
 import tn.autocare.notification.service.NotificationStream;
@@ -59,6 +63,20 @@ public class NotificationController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void markNotificationRead(@PathVariable Long notificationId) {
 		notificationService.markNotificationRead(CurrentUser.id(), notificationId);
+	}
+
+	/** The app's Expo push token, sent after sign-in and when it changes. */
+	@PostMapping("/devices")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void registerPushDevice(@Valid @RequestBody RegisterPushDeviceRequest request) {
+		notificationService.registerPushDevice(CurrentUser.id(), request);
+	}
+
+	/** Sent before sign-out (a body, so the token stays out of URLs and logs). */
+	@PostMapping("/devices/unregister")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void unregisterPushDevice(@Valid @RequestBody UnregisterPushDeviceRequest request) {
+		notificationService.unregisterPushDevice(CurrentUser.id(), request.token());
 	}
 
 	@PostMapping("/read-all")

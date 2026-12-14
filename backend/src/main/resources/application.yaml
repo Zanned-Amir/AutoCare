@@ -150,6 +150,10 @@ autocare:
       account-sid: ${TWILIO_ACCOUNT_SID:}
       auth-token: ${TWILIO_AUTH_TOKEN:}
       from-number: ${TWILIO_FROM_NUMBER:}
+  push:
+    # Expo push notifications to the mobile apps. Nothing is sent until a phone registers its token.
+    enabled: ${PUSH_ENABLED:true}
+    access-token: ${EXPO_ACCESS_TOKEN:}
   telegram:
     # Empty token = Telegram disabled. mode: polling (dev, no public URL) or webhook (prod).
     bot-token: ${TELEGRAM_BOT_TOKEN:}
