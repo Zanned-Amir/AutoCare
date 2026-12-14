@@ -26,6 +26,11 @@ public interface ServiceRequestRepository
 
 	Page<ServiceRequest> findAllByOrganizationIdAndStatus(Long organizationId, RequestStatus status, Pageable pageable);
 
+	Page<ServiceRequest> findAllByOrganizationIdAndAssigneeId(Long organizationId, Long assigneeId, Pageable pageable);
+
+	Page<ServiceRequest> findAllByOrganizationIdAndAssigneeIdAndStatus(Long organizationId, Long assigneeId,
+			RequestStatus status, Pageable pageable);
+
 	Optional<ServiceRequest> findByIdAndUserId(Long id, Long userId);
 
 	List<ServiceRequest> findAllByOrganizationIdAndDesiredDateBetweenOrderByDesiredDateAscDesiredTimeAsc(

@@ -27,11 +27,25 @@ import tn.autocare.shared.persistence.BaseEntity;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ServiceRequest extends BaseEntity {
 
-	@Column(name = "user_id", nullable = false)
+	/** Null on a walk-in. */
+	@Column(name = "user_id")
 	private Long userId;
 
-	@Column(name = "vehicle_id", nullable = false)
+	/** Null on a walk-in. */
+	@Column(name = "vehicle_id")
 	private Long vehicleId;
+
+	@Column(name = "walk_in_name", length = 120)
+	private String walkInName;
+
+	@Column(name = "walk_in_phone", length = 30)
+	private String walkInPhone;
+
+	@Column(name = "walk_in_vehicle", length = 120)
+	private String walkInVehicle;
+
+	@Column(name = "walk_in_plate", length = 20)
+	private String walkInPlate;
 
 	@Column(name = "service_id", nullable = false)
 	private Long serviceId;
@@ -71,6 +85,9 @@ public class ServiceRequest extends BaseEntity {
 	@Column(nullable = false, length = 20)
 	private RequestStatus status;
 
+	@Column(name = "assignee_id")
+	private Long assigneeId;
+
 	@Column(name = "completed_at")
 	private Instant completedAt;
 
@@ -109,6 +126,32 @@ public class ServiceRequest extends BaseEntity {
 		request.note = blankToNull(note);
 		request.status = RequestStatus.PENDING;
 		return request;
+	}
+
+	/**
+	 * Booked by the garage for a customer without the app (came in or called): confirmed
+	 * at once, nobody to ask.
+	 */
+	public static ServiceRequest walkIn(Long organizationId, Long serviceId, LocalDate desiredDate,
+			LocalTime desiredTime, String customerName, String customerPhone, String vehicle, String plate,
+			String note) {
+		ServiceRequest request = new ServiceRequest();
+		request.organizationId = organizationId;
+		request.serviceId = serviceId;
+		request.desiredDate = desiredDate;
+		request.desiredTime = desiredTime;
+		request.locationType = LocationType.AT_PROVIDER;
+		request.walkInName = customerName.trim();
+		request.walkInPhone = blankToNull(customerPhone);
+		request.walkInVehicle = vehicle.trim();
+		request.walkInPlate = blankToNull(plate);
+		request.note = blankToNull(note);
+		request.status = RequestStatus.CONFIRMED;
+		return request;
+	}
+
+	public boolean isWalkIn() {
+		return userId == null;
 	}
 
 	public RequestStatus confirm() {
@@ -170,8 +213,20 @@ public class ServiceRequest extends BaseEntity {
 		}
 	}
 
+	/**
+	 * Gives the job to a member (null takes it back). Only while it is still open: a
+	 * done, rejected or cancelled request keeps who worked on it.
+	 */
+	public void assign(Long memberUserId) {
+		if (!ServiceRequestWorkflow.isOpen(status)) {
+			throw new AppException(ErrorCode.SERVICE_REQUEST_STATUS_INVALID,
+					"A " + status + " request cannot be assigned");
+		}
+		this.assigneeId = memberUserId;
+	}
+
 	public boolean isCreatedBy(Long userId) {
-		return this.userId.equals(userId);
+		return this.userId != null && this.userId.equals(userId);
 	}
 
 	private RequestStatus moveTo(RequestStatus to) {

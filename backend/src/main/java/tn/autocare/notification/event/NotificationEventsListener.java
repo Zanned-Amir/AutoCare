@@ -23,6 +23,7 @@ import tn.autocare.organization.api.OrganizationFacade;
 import tn.autocare.organization.api.OrganizationSummary;
 import tn.autocare.servicerequest.api.MessageSide;
 import tn.autocare.servicerequest.api.RequestStatus;
+import tn.autocare.servicerequest.api.ServiceRequestAssigned;
 import tn.autocare.servicerequest.api.ServiceRequestCreated;
 import tn.autocare.servicerequest.api.ServiceRequestDto;
 import tn.autocare.servicerequest.api.ServiceRequestMessagePosted;
@@ -77,6 +78,10 @@ class NotificationEventsListener {
 		ServiceRequestDto request = serviceRequestFacade.findServiceRequest(event.serviceRequestId()).orElseThrow();
 		String service = serviceName(request.serviceId());
 		String type = "SERVICE_REQUEST_" + event.toStatus().name();
+		if (event.userId() == null) {
+			// A walk-in, moved by the garage itself: no customer account to tell.
+			return;
+		}
 		// The client confirmed by accepting the quote: the garage is the one to tell.
 		boolean byClient = event.changedBy().equals(event.userId());
 		if (byClient && event.toStatus() == RequestStatus.CONFIRMED) {
@@ -98,6 +103,16 @@ class NotificationEventsListener {
 			.orElse("");
 		notificationService.sendNotification(NotificationDraft.translated(type, List.of(organization, service),
 				event.organizationId(), SERVICE_REQUEST, event.serviceRequestId(), Set.of(event.userId())));
+	}
+
+	@ApplicationModuleListener
+	void on(ServiceRequestAssigned event) {
+		if (event.assigneeId().equals(event.assignedBy())) {
+			return;
+		}
+		notificationService.sendNotification(NotificationDraft.translated("SERVICE_REQUEST_ASSIGNED",
+				List.of(customerName(event.assignedBy()), serviceName(event.serviceId())), event.organizationId(),
+				SERVICE_REQUEST, event.serviceRequestId(), Set.of(event.assigneeId())));
 	}
 
 	@ApplicationModuleListener
