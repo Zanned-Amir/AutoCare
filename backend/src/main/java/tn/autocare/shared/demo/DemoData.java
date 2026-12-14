@@ -80,6 +80,63 @@ public final class DemoData {
 					10.7357, LONG_WEEK, List.of(new DemoOffer("Batterie", true, new BigDecimal("170.000")),
 							new DemoOffer("Electricite", true, null))));
 
+	/** {@code fuel}: a FuelType name (ESSENCE, DIESEL, HYBRID, ELECTRIC, LPG). */
+	public record DemoVehicle(String ownerEmail, String brand, String model, int year, String fuel, int mileage,
+			String plate) {
+	}
+
+	public static final List<DemoVehicle> VEHICLES = List.of(
+			new DemoVehicle("client@demo.autocare.tn", "Peugeot", "208", 2019, "ESSENCE", 68_400, "215 TU 4821"),
+			new DemoVehicle("cliente@demo.autocare.tn", "Kia", "Picanto", 2021, "ESSENCE", 31_200, "228 TU 1307"),
+			new DemoVehicle("cliente@demo.autocare.tn", "Renault", "Clio", 2016, "DIESEL", 142_000, "189 TU 6650"));
+
+	/**
+	 * Where the demo booking ends up after the seeding. QUOTED = pending with a quote
+	 * sent.
+	 */
+	public enum DemoStage {
+
+		PENDING, QUOTED, CONFIRMED, IN_PROGRESS, COMPLETED, REJECTED, CANCELLED
+
+	}
+
+	/**
+	 * {@code vehicle}: index among the client's demo vehicles. {@code daysAhead}: from
+	 * today (bookings cannot be in the past). {@code homeAddress}: null = at the garage.
+	 * {@code amount}: the quote for QUOTED. {@code text}: refusal or cancellation reason,
+	 * or the work done for COMPLETED.
+	 */
+	public record DemoBooking(String clientEmail, int vehicle, String business, String service, int daysAhead,
+			String homeAddress, String note, DemoStage stage, BigDecimal amount, String text) {
+	}
+
+	private static final String SAMI = "client@demo.autocare.tn";
+
+	private static final String AMIRA = "cliente@demo.autocare.tn";
+
+	/**
+	 * Most of them at Garage Ennour, so its account shows every status in the Pro app.
+	 */
+	public static final List<DemoBooking> BOOKINGS = List.of(
+			new DemoBooking(SAMI, 0, "Garage Ennour", "Vidange", 0, null, "Vidange complète avec filtre à huile.",
+					DemoStage.COMPLETED, null, "Vidange 5W30, filtres à huile et à air remplacés."),
+			new DemoBooking(AMIRA, 1, "Garage Ennour", "Freinage", 0, null,
+					"Bruit au freinage à l'avant depuis une semaine.", DemoStage.IN_PROGRESS, null, null),
+			new DemoBooking(SAMI, 0, "Garage Ennour", "Freinage", 1, null, "Plaquettes avant à vérifier.",
+					DemoStage.CONFIRMED, null, null),
+			new DemoBooking(AMIRA, 1, "Garage Ennour", "Suspension", 2, null,
+					"La voiture tape sur les dos d'âne, côté droit.", DemoStage.QUOTED, new BigDecimal("240.000"),
+					"Amortisseurs avant + biellettes, pièces et main-d'œuvre."),
+			new DemoBooking(SAMI, 0, "Garage Ennour", "Vidange", 3, null, "Vidange avant un long trajet.",
+					DemoStage.PENDING, null, null),
+			new DemoBooking(AMIRA, 0, "Garage Ennour", "Vidange", 4, null, null, DemoStage.PENDING, null, null),
+			new DemoBooking(SAMI, 0, "Ariana Pneus Express", "Pneumatiques", 2, "Rue du Lac Turkana, Les Berges du Lac",
+					"Deux pneus avant à remplacer (195/55 R16).", DemoStage.CONFIRMED, null, null),
+			new DemoBooking(AMIRA, 1, "Clim Auto Ben Arous", "Climatisation", 1, null, "La clim ne refroidit plus.",
+					DemoStage.REJECTED, null, "Plus de créneau cette semaine, merci de choisir la semaine prochaine."),
+			new DemoBooking(SAMI, 0, "Sahel Auto Service", "Electricite", 5, null, "Voyant batterie allumé.",
+					DemoStage.CANCELLED, null, "Problème réglé entre-temps."));
+
 	private DemoData() {
 	}
 

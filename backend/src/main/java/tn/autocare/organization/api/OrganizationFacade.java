@@ -27,4 +27,7 @@ public interface OrganizationFacade {
 	 */
 	List<Long> listMemberUserIdsWithPermission(Long organizationId, String permission);
 
+	/** Organizations created by this user, oldest first. */
+	List<OrganizationSummary> listOrganizationsOwnedBy(Long userId);
+
 }

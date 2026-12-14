@@ -1,5 +1,7 @@
 package tn.autocare.servicerequest;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -245,6 +247,119 @@ class ServiceRequestFlowTests {
 			.andExpect(jsonPath("$.code").value("SERVICE_REQUEST_SLOT_UNAVAILABLE"));
 		call(client, post("/service-requests").content(booking.replace("}", ",\"desiredTime\":\"10:00\"}")))
 			.andExpect(status().isCreated());
+	}
+
+	@Test
+	void garageGivesJobsToTeamMembers() throws Exception {
+		String owner = register("Garage Equipe");
+		Integer orgId = createProvider(owner, true);
+		Integer vidange = catalogServiceId("Freinage");
+		call(owner, post("/organizations/" + orgId + "/services")
+			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}")).andExpect(status().isCreated());
+		String client = register("Client Equipe");
+		Integer requestId = JsonPath.read(
+				body(call(client,
+						post("/service-requests")
+							.content(request(orgId, vidange, createVehicle(client), "AT_PROVIDER", null, TOMORROW)))),
+				"$.id");
+
+		String techEmail = UUID.randomUUID() + "@example.com";
+		String tech = registerAs(techEmail, "Tech Equipe");
+		Integer techId = JsonPath.read(body(call(tech, get("/me"))), "$.id");
+		String outsider = register("Pas Membre");
+		Integer outsiderId = JsonPath.read(body(call(outsider, get("/me"))), "$.id");
+		call(owner,
+				post("/organizations/" + orgId + "/members")
+					.content("{\"email\":\"" + techEmail + "\",\"roleKey\":\"PROVIDER_TECHNICIAN\"}"))
+			.andExpect(status().isCreated());
+
+		String base = "/organizations/" + orgId + "/service-requests";
+		String assignee = base + "/" + requestId + "/assignee";
+		call(owner, put(assignee).content("{\"userId\":" + outsiderId + "}")).andExpect(status().isBadRequest());
+		call(owner, put(assignee).content("{\"userId\":" + techId + "}"))
+			.andExpect(jsonPath("$.assignee.id").value(techId))
+			.andExpect(jsonPath("$.assignee.fullName").value("Tech Equipe"));
+		// A technician cannot hand out jobs, but sees the ones given to them.
+		call(tech, put(assignee).content("{\"userId\":null}")).andExpect(status().isForbidden());
+		call(tech, get(base + "?assignedToMe=true")).andExpect(jsonPath("$.page.totalElements").value(1))
+			.andExpect(jsonPath("$.content[0].id").value(requestId));
+		call(owner, get(base + "?assignedToMe=true")).andExpect(jsonPath("$.page.totalElements").value(0));
+		call(client, get("/service-requests/" + requestId)).andExpect(jsonPath("$.assignee").value(nullValue()));
+
+		String notifications = "[]";
+		for (int i = 0; i < 50 && !notifications.contains("SERVICE_REQUEST_ASSIGNED"); i++) {
+			Thread.sleep(100);
+			notifications = body(call(tech, get("/notifications")));
+		}
+		assertThat(notifications).contains("SERVICE_REQUEST_ASSIGNED");
+
+		call(owner, put(assignee).content("{\"userId\":null}")).andExpect(jsonPath("$.assignee").value(nullValue()));
+		call(owner, post(base + "/" + requestId + "/reject").content("{\"reason\":\"Complet\"}"))
+			.andExpect(status().isOk());
+		call(owner, put(assignee).content("{\"userId\":" + techId + "}"))
+			.andExpect(jsonPath("$.code").value("SERVICE_REQUEST_STATUS_INVALID"));
+	}
+
+	@Test
+	void garageBooksWalkInsThatHoldSlotsButHaveNoAppCustomer() throws Exception {
+		String owner = register("Garage Comptoir");
+		Integer orgId = createProvider(owner, true);
+		Integer freinage = catalogServiceId("Freinage");
+		call(owner, post("/organizations/" + orgId + "/services")
+			.content("{\"serviceId\":" + freinage + ",\"atHome\":false}")).andExpect(status().isCreated());
+		// Default hours are Monday to Saturday, one car per hour.
+		LocalDate day = TOMORROW.getDayOfWeek() == java.time.DayOfWeek.SUNDAY ? TOMORROW.plusDays(1) : TOMORROW;
+		String base = "/organizations/" + orgId + "/service-requests";
+		String walkIn = "{\"serviceId\":" + freinage + ",\"desiredDate\":\"" + day
+				+ "\",\"desiredTime\":\"10:00\",\"customerName\":\"Hedi B.\",\"customerPhone\":\"22111222\","
+				+ "\"vehicle\":\"Kia Rio\",\"plate\":\"200 TU 1\"}";
+
+		call(owner,
+				post(base + "/walk-ins").content(
+						"{\"serviceId\":" + freinage + ",\"desiredDate\":\"" + day + "\",\"vehicle\":\"Kia Rio\"}"))
+			.andExpect(status().isBadRequest());
+		String client = register("Client Comptoir");
+		call(client, post(base + "/walk-ins").content(walkIn)).andExpect(status().isForbidden());
+		Integer walkInId = JsonPath
+			.read(body(call(owner, post(base + "/walk-ins").content(walkIn)).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.walkIn").value(true))
+				.andExpect(jsonPath("$.status").value("CONFIRMED"))
+				.andExpect(jsonPath("$.customer.fullName").value("Hedi B."))
+				.andExpect(jsonPath("$.customer.phone").value("22111222"))
+				.andExpect(jsonPath("$.vehicle.brand").value("Kia Rio"))
+				.andExpect(jsonPath("$.vehicle.plate").value("200 TU 1"))), "$.id");
+
+		// The walk-in holds its slot: an app booking at the same hour is refused.
+		String clientBooking = "{\"organizationId\":" + orgId + ",\"serviceId\":" + freinage + ",\"vehicleId\":"
+				+ createVehicle(client) + ",\"desiredDate\":\"" + day
+				+ "\",\"desiredTime\":\"10:00\",\"locationType\":\"AT_PROVIDER\"}";
+		call(client, post("/service-requests").content(clientBooking)).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("SERVICE_REQUEST_SLOT_UNAVAILABLE"));
+
+		call(owner, post(base + "/" + walkInId + "/messages").content("{\"body\":\"Bonjour\"}"))
+			.andExpect(jsonPath("$.code").value("SERVICE_REQUEST_CHAT_CLOSED"));
+		call(owner, post(base + "/" + walkInId + "/start")).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+		call(owner, post(base + "/" + walkInId + "/complete").content("{\"result\":\"Plaquettes changées\"}"))
+			.andExpect(jsonPath("$.status").value("COMPLETED"));
+		call(owner, get(base + "/" + walkInId + "/history")).andExpect(jsonPath("$.length()").value(3));
+
+		// A no-show is cancelled by the garage; client bookings stay the client's to
+		// cancel.
+		Integer noShow = JsonPath.read(body(call(owner,
+				post(base + "/walk-ins").content(walkIn.replace("10:00", "11:00").replace("Hedi B.", "Sonia M.")))),
+				"$.id");
+		call(owner, post(base + "/" + noShow + "/cancel").content("{\"reason\":\"Pas venue\"}"))
+			.andExpect(jsonPath("$.status").value("CANCELLED"));
+		Integer appBooking = JsonPath.read(
+				body(call(client, post("/service-requests").content(clientBooking.replace("10:00", "12:00")))), "$.id");
+		call(owner, post(base + "/" + appBooking + "/cancel")).andExpect(status().isConflict());
+		call(client, get("/service-requests")).andExpect(jsonPath("$.page.totalElements").value(1));
+	}
+
+	private String registerAs(String email, String name) throws Exception {
+		String body = body(mvc.perform(post("/auth/c/register").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + email + "\",\"password\":\"Secret@1234\",\"fullName\":\"" + name + "\"}")));
+		return "Bearer " + JsonPath.read(body, "$.accessToken");
 	}
 
 	private static String request(Integer org, Integer service, Integer vehicle, String location, String address,

@@ -42,7 +42,7 @@ public class ServiceRequestService {
 
 	static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
-	private static final int MAX_DAYS_AHEAD = 90;
+	static final int MAX_DAYS_AHEAD = 90;
 
 	private final ServiceRequestRepository requestRepository;
 

@@ -18,4 +18,6 @@ public interface OrganizationRepository
 
 	List<Organization> findAllByIdInOrderByNameAsc(Collection<Long> ids);
 
+	List<Organization> findAllByOwnerIdOrderByIdAsc(Long ownerId);
+
 }

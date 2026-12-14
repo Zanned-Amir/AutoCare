@@ -63,6 +63,9 @@ public class RequestMessageService {
 	}
 
 	private RequestMessageResponse post(ServiceRequest request, Long authorId, MessageSide side, String body) {
+		if (request.isWalkIn()) {
+			throw new AppException(ErrorCode.SERVICE_REQUEST_CHAT_CLOSED, "A walk-in customer has no app to write to");
+		}
 		// A refused or cancelled request has nothing left to discuss.
 		if (request.getStatus() == RequestStatus.REJECTED || request.getStatus() == RequestStatus.CANCELLED) {
 			throw new AppException(ErrorCode.SERVICE_REQUEST_CHAT_CLOSED, "The request is closed");
