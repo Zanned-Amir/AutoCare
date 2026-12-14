@@ -7,3 +7,5 @@ autocare:
     provider: log
   telegram:
     bot-token: ""
+  push:
+    enabled: false

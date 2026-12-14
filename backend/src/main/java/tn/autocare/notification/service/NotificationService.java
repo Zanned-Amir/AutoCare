@@ -1,10 +1,10 @@
 package tn.autocare.notification.service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,10 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import tn.autocare.notification.dto.NotificationResponse;
+import tn.autocare.notification.dto.RegisterPushDeviceRequest;
 import tn.autocare.notification.entity.Notification;
 import tn.autocare.notification.entity.NotificationRecipient;
+import tn.autocare.notification.entity.PushDevice;
 import tn.autocare.notification.repository.NotificationRecipientRepository;
 import tn.autocare.notification.repository.NotificationRepository;
+import tn.autocare.notification.repository.PushDeviceRepository;
 import tn.autocare.shared.exception.AppException;
 import tn.autocare.shared.tx.AfterCommit;
 
@@ -31,7 +34,11 @@ public class NotificationService {
 
 	private final NotificationPublisher publisher;
 
-	private final MessageSource messageSource;
+	private final NotificationTexts texts;
+
+	private final PushSender pushSender;
+
+	private final PushDeviceRepository deviceRepository;
 
 	/**
 	 * Stores the notification once, one row per recipient, then pushes it live after
@@ -47,7 +54,30 @@ public class NotificationService {
 			.save(Notification.create(draft.senderId(), draft.organizationId(), draft.type(), draft.params(),
 					draft.title(), draft.body(), draft.resourceType(), draft.resourceId()));
 		recipients.forEach(userId -> recipientRepository.save(NotificationRecipient.of(notification, userId)));
-		AfterCommit.run(() -> publisher.publishNewNotification(recipients));
+		PushSender.Content push = new PushSender.Content(notification.getType(), List.copyOf(notification.getParams()),
+				notification.getTitle(), notification.getBody(), notification.getResourceType(),
+				notification.getResourceId(), notification.getOrganizationId());
+		AfterCommit.run(() -> {
+			publisher.publishNewNotification(recipients);
+			pushSender.send(push, recipients);
+		});
+	}
+
+	/**
+	 * Links this phone to the user (a phone shared by two accounts goes to the last one).
+	 */
+	@Transactional
+	public void registerPushDevice(Long userId, RegisterPushDeviceRequest request) {
+		String locale = request.locale() == null ? "fr" : request.locale();
+		deviceRepository.findByToken(request.token())
+			.ifPresentOrElse(device -> device.assign(userId, request.platform(), locale),
+					() -> deviceRepository.save(PushDevice.of(userId, request.token(), request.platform(), locale)));
+	}
+
+	/** On sign-out: this phone stops receiving the user's notifications. */
+	@Transactional
+	public void unregisterPushDevice(Long userId, String token) {
+		deviceRepository.deleteByTokenAndUserId(token, userId);
 	}
 
 	public Page<NotificationResponse> listMyNotifications(Long userId, boolean unreadOnly, Pageable pageable) {
@@ -87,13 +117,9 @@ public class NotificationService {
 
 	private NotificationResponse toResponse(NotificationRecipient recipient, Locale locale) {
 		Notification n = recipient.getNotification();
-		Object[] params = n.getParams().toArray();
-		String title = n.getTitle() != null ? n.getTitle()
-				: messageSource.getMessage("notification." + n.getType() + ".title", params, n.getType(), locale);
-		String body = n.getBody() != null ? n.getBody()
-				: messageSource.getMessage("notification." + n.getType() + ".body", params, "", locale);
-		return new NotificationResponse(n.getId(), n.getType(), title, body, n.getResourceType(), n.getResourceId(),
-				n.getOrganizationId(), recipient.getReadAt() != null, n.getCreatedAt());
+		NotificationTexts.Text text = texts.render(n.getType(), n.getParams(), n.getTitle(), n.getBody(), locale);
+		return new NotificationResponse(n.getId(), n.getType(), text.title(), text.body(), n.getResourceType(),
+				n.getResourceId(), n.getOrganizationId(), recipient.getReadAt() != null, n.getCreatedAt());
 	}
 
 }
