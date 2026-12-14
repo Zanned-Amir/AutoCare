@@ -65,6 +65,11 @@ public class OrganizationService {
 	 */
 	@Transactional
 	public MyOrganizationResponse createOrganization(Long userId, CreateOrganizationRequest request) {
+		authFacade.requireVerifiedEmail(userId);
+		return create(userId, request);
+	}
+
+	private MyOrganizationResponse create(Long userId, CreateOrganizationRequest request) {
 		checkGovernorate(request.governorate());
 		Organization organization = organizationRepository
 			.save(Organization.create(userId, request.type(), request.toDetails()));
@@ -84,7 +89,8 @@ public class OrganizationService {
 	public OrganizationResponse createOrganizationForOwner(Long adminId, AdminCreateOrganizationRequest request) {
 		UserSummary owner = authFacade.findUserByEmail(request.ownerEmail())
 			.orElseThrow(() -> new AppException(ErrorCode.MEMBER_USER_NOT_FOUND, "No account uses this email"));
-		MyOrganizationResponse created = createOrganization(owner.id(), request.organization());
+		// The admin vouches for the owner: no e-mail confirmation needed here.
+		MyOrganizationResponse created = create(owner.id(), request.organization());
 		return request.approve() ? approveOrganization(adminId, created.organization().id()) : created.organization();
 	}
 

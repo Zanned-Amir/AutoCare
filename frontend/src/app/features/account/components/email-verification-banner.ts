@@ -21,7 +21,7 @@ import { injectSendEmailVerificationMutation } from '../account.queries';
                 {{ text }}
               } @else {
                 Confirmez votre adresse <strong>{{ user.email }}</strong> avec le lien reçu par
-                e-mail.
+                e-mail : c’est nécessaire pour réserver, inscrire un garage ou laisser un avis.
               }
             </span>
             <button

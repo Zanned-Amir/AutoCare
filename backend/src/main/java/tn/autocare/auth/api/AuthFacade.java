@@ -20,4 +20,11 @@ public interface AuthFacade {
 
 	boolean hasPlatformPermission(Long userId, String permission);
 
+	/**
+	 * Stops actions that commit the user towards others (booking a garage, registering a
+	 * garage, publishing a review) until the e-mail address is confirmed. Throws
+	 * EMAIL_NOT_VERIFIED (403) otherwise.
+	 */
+	void requireVerifiedEmail(Long userId);
+
 }

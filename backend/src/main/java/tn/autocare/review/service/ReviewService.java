@@ -43,6 +43,7 @@ public class ReviewService {
 	/** Only the client of a completed request, once. */
 	@Transactional
 	public ReviewResponse writeReview(Long userId, Long serviceRequestId, WriteReviewRequest request) {
+		authFacade.requireVerifiedEmail(userId);
 		if (!serviceRequestFacade.isServiceRequestCompletedBy(serviceRequestId, userId)) {
 			throw new AppException(ErrorCode.REVIEW_NOT_ALLOWED, "Only a completed request of yours can be reviewed");
 		}

@@ -19,12 +19,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
 
 @SpringBootTest
@@ -36,6 +38,9 @@ class ServiceRequestFlowTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Test
 	void clientAndProviderWorkARequestToCompletion() throws Exception {
@@ -354,9 +359,37 @@ class ServiceRequestFlowTests {
 		call(client, get("/service-requests")).andExpect(jsonPath("$.page.totalElements").value(1));
 	}
 
+	@Test
+	void bookingAndGarageSignUpWaitForAConfirmedEmail() throws Exception {
+		String owner = register("Garage Confirme");
+		Integer orgId = createProvider(owner, true);
+		Integer vidange = catalogServiceId("Vidange");
+		call(owner, post("/organizations/" + orgId + "/services")
+			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}")).andExpect(status().isCreated());
+
+		// Signed up but the e-mail is not confirmed yet: adding a car is fine, booking or
+		// registering a garage is not.
+		String signUp = body(mvc.perform(post("/auth/c/register").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + UUID.randomUUID()
+					+ "@example.com\",\"password\":\"Secret@1234\",\"fullName\":\"Pas Confirme\"}")));
+		String client = "Bearer " + JsonPath.read(signUp, "$.accessToken");
+		Integer vehicle = createVehicle(client);
+		String booking = request(orgId, vidange, vehicle, "AT_PROVIDER", null, TOMORROW);
+		call(client, post("/service-requests").content(booking)).andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("EMAIL_NOT_VERIFIED"));
+		call(client, post("/organizations").content(
+				"{\"name\":\"Garage Pressé\",\"type\":\"PROVIDER\",\"phone\":\"71000000\",\"governorate\":\"Tunis\",\"city\":\"Tunis\"}"))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("EMAIL_NOT_VERIFIED"));
+
+		TestAccounts.confirmEmail(jdbc, signUp);
+		call(client, post("/service-requests").content(booking)).andExpect(status().isCreated());
+	}
+
 	private String registerAs(String email, String name) throws Exception {
 		String body = body(mvc.perform(post("/auth/c/register").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"" + email + "\",\"password\":\"Secret@1234\",\"fullName\":\"" + name + "\"}")));
+		TestAccounts.confirmEmail(jdbc, body);
 		return "Bearer " + JsonPath.read(body, "$.accessToken");
 	}
 
@@ -402,6 +435,7 @@ class ServiceRequestFlowTests {
 		String body = body(mvc.perform(post("/auth/c/register").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"" + UUID.randomUUID() + "@example.com\",\"password\":\"Secret@1234\",\"fullName\":\""
 					+ name + "\"}")));
+		TestAccounts.confirmEmail(jdbc, body);
 		return "Bearer " + JsonPath.read(body, "$.accessToken");
 	}
 
