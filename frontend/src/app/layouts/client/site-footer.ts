@@ -76,6 +76,13 @@ import { Icon, Logo } from '@shared/ui';
                 >
               </li>
               <li>
+                <a
+                  routerLink="/confidentialite"
+                  class="text-body-sm text-petrol-100 hover:text-white"
+                  >Confidentialité</a
+                >
+              </li>
+              <li>
                 <a routerLink="/admin/login" class="text-body-sm text-petrol-100 hover:text-white"
                   >Espace équipe</a
                 >
