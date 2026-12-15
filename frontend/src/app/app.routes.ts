@@ -36,6 +36,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/public/home.page').then((m) => m.HomePage),
       },
       {
+        path: 'confidentialite',
+        title: 'Confidentialité · AutoCare TN',
+        loadComponent: () => import('./pages/public/privacy.page').then((m) => m.PrivacyPage),
+      },
+      {
         path: 'providers',
         title: 'Trouver un pro · AutoCare TN',
         data: { fullBleed: true, hideFooter: true },

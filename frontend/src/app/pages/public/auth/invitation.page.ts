@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 
 import { problemMessage } from '@core/api/api';
@@ -93,6 +94,11 @@ const closedMessages = {
             Rejoindre l’équipe
           </button>
         }
+        @if (!closedMessage()) {
+          <a appButton variant="ghost" [href]="appLink()" class="mt-3 w-full"
+            >Ouvrir dans l’app AutoCare Pro</a
+          >
+        }
       }
     </div>
   `,
@@ -104,12 +110,19 @@ export class InvitationPage {
 
   protected readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
+  private readonly sanitizer = inject(DomSanitizer);
   protected readonly roleLabels = memberRoleLabels;
   protected readonly preview = injectInvitationPreviewQuery(() => this.token());
   protected readonly accept = injectAcceptInvitationMutation();
 
   protected readonly returnUrl = computed(
     () => '/invitations?token=' + encodeURIComponent(this.token() ?? ''),
+  );
+  /** Opens the garage app on its join screen (Angular would mark the custom scheme unsafe). */
+  protected readonly appLink = computed(() =>
+    this.sanitizer.bypassSecurityTrustUrl(
+      'autocare-pro://join?token=' + encodeURIComponent(this.token() ?? ''),
+    ),
   );
   protected readonly closedMessage = computed(() => {
     const status = this.preview.data()?.status;
