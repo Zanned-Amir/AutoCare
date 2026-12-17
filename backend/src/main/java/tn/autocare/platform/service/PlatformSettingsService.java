@@ -31,7 +31,9 @@ import tn.autocare.shared.mail.OutgoingMailGate;
 @RequiredArgsConstructor
 public class PlatformSettingsService implements PlatformFacade, OutgoingMailGate {
 
-	/** Read on every request: kept in memory, so another API instance follows within this. */
+	/**
+	 * Read on every request: kept in memory, so another API instance follows within this.
+	 */
 	private static final Duration SNAPSHOT_TTL = Duration.ofSeconds(5);
 
 	private final GeneralSettingsRepository generalSettingsRepository;
@@ -114,8 +116,7 @@ public class PlatformSettingsService implements PlatformFacade, OutgoingMailGate
 			features.put(feature, settings.isEnabled(feature));
 		}
 		return new Snapshot(settings.isMaintenanceMode(), settings.getMaintenanceMessage(),
-				Collections.unmodifiableMap(features),
-				Instant.now());
+				Collections.unmodifiableMap(features), Instant.now());
 	}
 
 	private GeneralSettings loadGeneral() {
