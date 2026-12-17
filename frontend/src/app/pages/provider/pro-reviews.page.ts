@@ -10,12 +10,12 @@ import {
 } from '@features/reviews/reviews.queries';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 import { ProContext } from '@layouts/pro/pro-context';
-import { Button, Card, EmptyState, Spinner } from '@shared/ui';
+import { Card, EmptyState, Spinner, Pager } from '@shared/ui';
 
 /** What clients say about the organization, with the team's answers. */
 @Component({
   selector: 'app-pro-reviews-page',
-  imports: [AdminPageHeader, Button, Card, EmptyState, ReviewCard, Spinner, StarRating],
+  imports: [Pager, AdminPageHeader, Card, EmptyState, ReviewCard, Spinner, StarRating],
   template: `
     <app-admin-page-header
       title="Avis clients"
@@ -46,37 +46,7 @@ import { Button, Card, EmptyState, Spinner } from '@shared/ui';
               </li>
             }
           </ul>
-          @if (page.page.totalPages > 1) {
-            <div
-              class="flex items-center justify-between border-t border-border-subtle px-5 py-3 text-body-sm"
-            >
-              <span class="text-foreground-secondary"
-                >Page {{ page.page.number + 1 }} / {{ page.page.totalPages }}</span
-              >
-              <div class="flex gap-2">
-                <button
-                  appButton
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  [disabled]="page.page.number === 0"
-                  (click)="pageIndex.set(page.page.number - 1)"
-                >
-                  Précédent
-                </button>
-                <button
-                  appButton
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  [disabled]="page.page.number + 1 >= page.page.totalPages"
-                  (click)="pageIndex.set(page.page.number + 1)"
-                >
-                  Suivant
-                </button>
-              </div>
-            </div>
-          }
+          <app-pager [page]="page.page" (go)="pageIndex.set($event)" />
         }
       </app-card>
 

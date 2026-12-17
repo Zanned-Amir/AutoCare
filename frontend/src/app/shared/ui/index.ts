@@ -1,3 +1,4 @@
+export * from './avatar';
 export * from './badge';
 export * from './button';
 export * from './card';
@@ -16,7 +17,9 @@ export * from './logo';
 export * from './modal';
 export * from './multi-select-chip';
 export * from './otp-input';
+export * from './pager';
 export * from './password-toggle';
+export * from './row-menu';
 export * from './search-select';
 export * from './select';
 export * from './spinner';

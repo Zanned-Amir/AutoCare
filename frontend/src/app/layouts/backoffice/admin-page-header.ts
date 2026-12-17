@@ -27,24 +27,28 @@ export interface Breadcrumb {
   imports: [Icon, RouterLink],
   template: `
     <div
-      class="flex flex-col gap-3 border-b border-border-subtle bg-surface px-4 py-3 md:px-8 md:py-5"
+      class="flex flex-col gap-3 border-b border-border-subtle bg-surface px-4 py-3 md:px-8 md:py-4"
     >
-      @if (breadcrumbs().length) {
-        <nav aria-label="Fil d’Ariane" class="hidden md:block">
-          <ol class="flex flex-wrap items-center gap-1.5 text-caption text-foreground-muted">
-            @for (crumb of breadcrumbs(); track crumb.label; let last = $last) {
-              <li class="flex items-center gap-1.5">
+      @if (trail().length > 1) {
+        <nav aria-label="Fil d’Ariane">
+          <ol class="flex min-w-0 items-center gap-2 text-body-sm">
+            @for (crumb of trail(); track $index; let last = $last) {
+              <li [class]="'flex items-center gap-2 ' + (last ? 'min-w-0' : 'shrink-0')">
                 @if (crumb.path && !last) {
-                  <a [routerLink]="crumb.path" class="hover:text-primary hover:underline">{{
-                    crumb.label
-                  }}</a>
+                  <a
+                    [routerLink]="crumb.path"
+                    class="block max-w-48 truncate font-medium text-primary hover:underline"
+                    >{{ crumb.label }}</a
+                  >
                 } @else {
-                  <span [class]="last ? 'font-medium text-foreground-secondary' : ''">{{
-                    crumb.label
-                  }}</span>
+                  <span
+                    class="truncate text-foreground-secondary"
+                    [attr.aria-current]="last ? 'page' : null"
+                    >{{ crumb.label }}</span
+                  >
                 }
                 @if (!last) {
-                  <svg appIcon name="chevron-right" class="size-3.5"></svg>
+                  <svg appIcon name="chevron-right" class="size-3.5 text-foreground-muted"></svg>
                 }
               </li>
             }
@@ -74,12 +78,20 @@ export interface Breadcrumb {
 export class AdminPageHeader {
   readonly title = input.required<string>();
   readonly subtitle = input<string | null>(null);
+  /** Below the first crumb, which the layout gives. Needed only on pages inside another one. */
   readonly breadcrumbs = input<Breadcrumb[]>([]);
+
+  private readonly chrome = inject(BackofficeChrome, { optional: true });
+  protected readonly trail = computed<Breadcrumb[]>(() => {
+    const home = this.chrome?.home();
+    const own = this.breadcrumbs().length ? this.breadcrumbs() : [{ label: this.title() }];
+    return home && own[0]?.label !== home.label ? [home, ...own] : own;
+  });
 
   private readonly parent = computed(() => this.breadcrumbs().at(-2)?.path ?? null);
 
   constructor() {
-    const chrome = inject(BackofficeChrome, { optional: true });
+    const chrome = this.chrome;
     if (!chrome) return;
     effect(() => {
       chrome.title.set(this.title());

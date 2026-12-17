@@ -31,7 +31,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
         } @else {
           <ul class="divide-y divide-border-subtle">
             @for (record of records.data()?.content ?? []; track record.id) {
-              <li class="px-4 py-4">
+              <li class="px-5 py-4">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p class="text-label text-foreground">{{ record.description }}</p>

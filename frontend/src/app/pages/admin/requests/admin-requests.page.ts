@@ -40,7 +40,7 @@ import {
   Spinner,
   chipClass,
   chipCountClass,
-  inputClasses,
+  Pager,
 } from '@shared/ui';
 
 const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
@@ -52,6 +52,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 @Component({
   selector: 'app-admin-requests-page',
   imports: [
+    Pager,
     AdminPageHeader,
     ExportButton,
     Button,
@@ -106,28 +107,32 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
         }
       </div>
 
-      <div class="mt-4 flex flex-wrap items-end gap-3">
+      <div class="mt-4 flex flex-wrap items-center gap-2">
         <app-multi-select-chip
           label="Services"
           searchPlaceholder="Rechercher un service"
           [options]="serviceOptions()"
           [(value)]="serviceFilter"
         />
-        <label class="flex flex-col gap-1 text-label text-foreground">
-          Créées du
+        <label
+          class="flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-body-sm text-foreground-muted transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25 max-sm:flex-1"
+        >
+          Du
           <input
             type="date"
-            [class]="inputClasses + ' w-44'"
+            class="min-w-0 bg-transparent text-foreground outline-none"
             [value]="from() ?? ''"
             [attr.max]="to()"
             (change)="setDate('from', $any($event.target).value)"
           />
         </label>
-        <label class="flex flex-col gap-1 text-label text-foreground">
-          au
+        <label
+          class="flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-body-sm text-foreground-muted transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25 max-sm:flex-1"
+        >
+          Au
           <input
             type="date"
-            [class]="inputClasses + ' w-44'"
+            class="min-w-0 bg-transparent text-foreground outline-none"
             [value]="to() ?? ''"
             [attr.min]="from()"
             (change)="setDate('to', $any($event.target).value)"
@@ -135,13 +140,13 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
         </label>
         @if (organizationFilter() !== null) {
           <button type="button" [class]="chip(true)" (click)="organizationFilter.set(null)">
-            Entreprise n° {{ organizationFilter() }}
+            {{ requests.data()?.content?.[0]?.organization?.name ?? 'Une entreprise' }}
             <svg appIcon name="x" class="size-3.5"></svg>
           </button>
         }
         @if (userFilter() !== null) {
           <button type="button" [class]="chip(true)" (click)="userFilter.set(null)">
-            Client n° {{ userFilter() }}
+            {{ requests.data()?.content?.[0]?.customer?.fullName ?? 'Un client' }}
             <svg appIcon name="x" class="size-3.5"></svg>
           </button>
         }
@@ -152,105 +157,88 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
         }
       </div>
 
-      <app-card class="mt-4 p-0">
+      <app-card class="mt-4 overflow-hidden p-0">
         @if (requests.isPending()) {
           <div class="p-6"><app-spinner /></div>
         } @else if (requests.data(); as page) {
-          <ul class="divide-y divide-border-subtle">
-            @for (request of page.content; track request.id) {
-              <li class="px-4 py-3">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  <div class="min-w-0">
-                    <p class="text-label text-foreground">
-                      {{ request.service.name ?? 'Service n° ' + request.service.id }}
-                      <span class="text-caption font-normal text-foreground-muted"
-                        >n° {{ request.id }}</span
-                      >
-                    </p>
-                    <p class="text-body-sm text-foreground-secondary">
+          @if (page.content.length) {
+            <table class="ac-table">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Client</th>
+                  <th>Entreprise</th>
+                  <th>Souhaitée le</th>
+                  <th>Envoyée le</th>
+                  <th>Statut</th>
+                  <th class="ac-cell-end"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (request of page.content; track request.id) {
+                  <tr>
+                    <td>
+                      <p class="text-label text-foreground">
+                        {{ request.service.name ?? 'Service retiré' }}
+                      </p>
+                      <p class="text-caption text-foreground-muted">
+                        {{ locationLabels[request.locationType] }}
+                      </p>
+                    </td>
+                    <td>
                       @if (request.customer; as customer) {
                         <a
                           [routerLink]="['/admin/users', customer.id]"
-                          class="hover:text-primary hover:underline"
+                          class="text-foreground hover:text-primary hover:underline"
                           >{{ customer.fullName }}</a
                         >
+                      } @else {
+                        —
                       }
+                    </td>
+                    <td>
                       @if (request.organization; as organization) {
-                        →
                         <a
                           [routerLink]="['/admin/organizations', organization.id]"
-                          class="hover:text-primary hover:underline"
+                          class="text-foreground hover:text-primary hover:underline"
                           >{{ organization.name }}</a
                         >
+                      } @else {
+                        —
                       }
-                    </p>
-                    <p class="text-caption text-foreground-muted">
-                      Souhaitée le {{ format(request.desiredDate) }} ·
-                      {{ locationLabels[request.locationType] }} · envoyée le
-                      {{ format(request.createdAt) }}
-                    </p>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <app-request-status-badge [status]="request.status" />
-                    <button
-                      appButton
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      (click)="opened.set(request)"
-                    >
-                      Détails
-                    </button>
-                  </div>
-                </div>
-              </li>
-            } @empty {
-              <li>
-                <app-empty-state
-                  image="empty-requests"
-                  size="sm"
-                  title="Aucune demande"
-                  description="Aucune demande ne correspond à ces filtres."
-                />
-              </li>
-            }
-          </ul>
-          @if (page.page.totalPages > 1) {
-            <div
-              class="flex items-center justify-between border-t border-border-subtle px-4 py-3 text-body-sm"
-            >
-              <span class="text-foreground-secondary"
-                >Page {{ page.page.number + 1 }} / {{ page.page.totalPages }}</span
-              >
-              <div class="flex gap-2">
-                <button
-                  appButton
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  [disabled]="page.page.number === 0"
-                  (click)="pageIndex.set(page.page.number - 1)"
-                >
-                  Précédent
-                </button>
-                <button
-                  appButton
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  [disabled]="page.page.number + 1 >= page.page.totalPages"
-                  (click)="pageIndex.set(page.page.number + 1)"
-                >
-                  Suivant
-                </button>
-              </div>
-            </div>
+                    </td>
+                    <td class="whitespace-nowrap">{{ format(request.desiredDate) }}</td>
+                    <td class="whitespace-nowrap max-md:hidden">{{ format(request.createdAt) }}</td>
+                    <td><app-request-status-badge [status]="request.status" /></td>
+                    <td class="ac-cell-end">
+                      <button
+                        appButton
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        (click)="opened.set(request)"
+                      >
+                        Détails
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <app-empty-state
+              image="empty-requests"
+              size="sm"
+              title="Aucune demande"
+              description="Aucune demande ne correspond à ces filtres."
+            />
           }
+          <app-pager [page]="page.page" (go)="pageIndex.set($event)" />
         }
       </app-card>
 
       <app-drawer
-        [title]="(opened()?.service?.name ?? 'Demande') + ' · n° ' + (opened()?.id ?? '')"
+        [title]="opened()?.service?.name ?? 'Demande'"
         [description]="opened()?.organization?.name ?? null"
         [open]="opened() !== null"
         (closed)="opened.set(null)"
@@ -349,7 +337,6 @@ export class AdminRequestsPage {
   protected readonly statusLabels = requestStatusLabels;
   protected readonly locationLabels = locationLabels;
   protected readonly vehicleName = vehicleName;
-  protected readonly inputClasses = inputClasses;
   protected readonly formatNumber = formatNumber;
 
   protected readonly statusFilter = linkedSignal<RequestStatus | null>(() => {

@@ -24,12 +24,14 @@ import {
   Modal,
   Spinner,
   EmptyState,
+  RowMenu,
 } from '@shared/ui';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 
 @Component({
   selector: 'app-admin-catalog-page',
   imports: [
+    RowMenu,
     EmptyState,
     AdminPageHeader,
     AutoServiceForm,
@@ -69,82 +71,92 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
       </app-modal>
 
       @if (actionError(); as message) {
-        <p class="mt-6 rounded-control bg-error-subtle px-3 py-2 text-body-sm text-error">
+        <p class="mb-4 rounded-control bg-error-subtle px-3 py-2 text-body-sm text-error">
           {{ message }}
         </p>
       }
 
-      <app-card class="mt-6 p-0">
-        <div class="border-b border-border-subtle p-4">
-          <app-filter-toolbar
-            searchPlaceholder="Rechercher un service"
-            [search]="filters.q()"
-            [groups]="filterGroups"
-            [values]="{ status: statusValue() }"
-            [sortOptions]="sortOptions"
-            [sort]="filters.sort()"
-            [canReset]="!!filters.q() || filters.active() !== null || filters.sort() !== 'name,asc'"
-            (searchChange)="filters.setQuery($event)"
-            (filtersChange)="applyFilters($event)"
-            (sortChange)="filters.setSort($event)"
-            (resetAll)="filters.reset()"
-          />
-        </div>
+      <app-filter-toolbar
+        class="block"
+        searchPlaceholder="Rechercher un service"
+        [search]="filters.q()"
+        [groups]="filterGroups"
+        [values]="{ status: statusValue() }"
+        [sortOptions]="sortOptions"
+        [sort]="filters.sort()"
+        [canReset]="!!filters.q() || filters.active() !== null || filters.sort() !== 'name,asc'"
+        (searchChange)="filters.setQuery($event)"
+        (filtersChange)="applyFilters($event)"
+        (sortChange)="filters.setSort($event)"
+        (resetAll)="filters.reset()"
+      />
+
+      <app-card class="mt-4 overflow-hidden p-0">
         @if (services.isPending()) {
           <div class="p-6"><app-spinner /></div>
         } @else if (services.data(); as page) {
-          <ul class="divide-y divide-border-subtle">
-            @for (service of page.content; track service.id) {
-              <li class="flex items-center justify-between gap-4 px-4 py-3">
-                <span
-                  class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary"
-                  ><svg appIcon [name]="icon(service)" class="size-5"></svg
-                ></span>
-                <div class="min-w-0 flex-1">
-                  <p class="text-label text-foreground">{{ service.name }}</p>
-                  <p class="text-body-sm text-foreground-secondary">{{ service.description }}</p>
-                  <p class="text-caption text-foreground-muted">
-                    {{ providerCount(service.id) }} prestataire(s) le proposent
-                  </p>
-                </div>
-                <div class="flex flex-wrap items-center justify-end gap-2">
-                  <app-badge [tone]="service.active ? 'success' : 'neutral'">
-                    {{ service.active ? 'Actif' : 'Inactif' }}
-                  </app-badge>
-                  @if (canManage()) {
-                    <button
-                      appButton
-                      variant="secondary"
-                      size="sm"
-                      type="button"
-                      (click)="editing.set(service)"
-                    >
-                      Modifier
-                    </button>
-                    <button
-                      appButton
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      [disabled]="activation.isPending()"
-                      (click)="setActive(service, !service.active)"
-                    >
-                      {{ service.active ? 'Désactiver' : 'Réactiver' }}
-                    </button>
-                  }
-                </div>
-              </li>
-            } @empty {
-              <li>
-                <app-empty-state
-                  image="empty-search"
-                  size="sm"
-                  title="Aucun service"
-                  description="Aucun service ne correspond à cette recherche."
-                />
-              </li>
-            }
-          </ul>
+          @if (page.content.length) {
+            <table class="ac-table">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Prestataires</th>
+                  <th>Statut</th>
+                  <th class="ac-cell-end"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (service of page.content; track service.id) {
+                  <tr>
+                    <td>
+                      <div class="flex items-center gap-3">
+                        <span
+                          class="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-subtle text-primary"
+                          ><svg appIcon [name]="icon(service)" class="size-[18px]"></svg
+                        ></span>
+                        <div class="min-w-0">
+                          <p class="text-label text-foreground">{{ service.name }}</p>
+                          <p class="text-caption text-foreground-muted">
+                            {{ service.description }}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="tabular-nums">
+                      {{ providerCount(service.id) }}<span class="md:hidden"> prestataire(s)</span>
+                    </td>
+                    <td>
+                      <app-badge [tone]="service.active ? 'success' : 'neutral'">
+                        {{ service.active ? 'Actif' : 'Inactif' }}
+                      </app-badge>
+                    </td>
+                    <td class="ac-cell-end">
+                      @if (canManage()) {
+                        <app-row-menu [label]="'Actions pour ' + service.name">
+                          <button type="button" (click)="editing.set(service)">Modifier</button>
+                          <button
+                            type="button"
+                            [class.danger]="service.active"
+                            [disabled]="activation.isPending()"
+                            (click)="setActive(service, !service.active)"
+                          >
+                            {{ service.active ? 'Désactiver' : 'Réactiver' }}
+                          </button>
+                        </app-row-menu>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <app-empty-state
+              image="empty-search"
+              size="sm"
+              title="Aucun service"
+              description="Aucun service ne correspond à cette recherche."
+            />
+          }
         }
       </app-card>
     </div>

@@ -161,7 +161,7 @@ const fold = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').t
       </aside>
     </ng-template>
 
-    <div class="flex h-dvh overflow-hidden bg-background-subtle">
+    <div class="ac-backoffice flex h-dvh overflow-hidden bg-background-subtle">
       <div class="hidden lg:flex"><ng-container [ngTemplateOutlet]="sidebar" /></div>
 
       <div [class]="drawerClass()" [attr.aria-hidden]="!drawerOpen()">

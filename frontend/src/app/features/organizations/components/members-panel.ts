@@ -27,6 +27,8 @@ import {
   inputClasses,
   Select,
   SelectOption,
+  Avatar,
+  RowMenu,
 } from '@shared/ui';
 import {
   injectAdminOrganizationMembersQuery,
@@ -52,6 +54,8 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 @Component({
   selector: 'app-members-panel',
   imports: [
+    RowMenu,
+    Avatar,
     Select,
     SelectOption,
     Badge,
@@ -66,7 +70,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
   template: `
     <app-card class="p-0">
       <div
-        class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle p-4"
+        class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-4"
       >
         <h2 class="text-h4 text-foreground">Équipe</h2>
         @if (canManage()) {
@@ -219,18 +223,23 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
       } @else {
         <ul class="divide-y divide-border-subtle">
           @for (member of members().data(); track member.id) {
-            <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div class="min-w-0">
-                <p class="text-label text-foreground">
-                  {{ member.fullName ?? 'Utilisateur ' + member.userId }}
-                  @if (member.userId === auth.user()?.id) {
-                    <span class="text-body-sm font-normal text-foreground-muted">(vous)</span>
-                  }
-                  @if (admin() && member.userId === organization().ownerId) {
-                    <span class="ml-1 text-caption font-normal text-accent-text">propriétaire</span>
-                  }
-                </p>
-                <p class="truncate text-body-sm text-foreground-secondary">{{ member.email }}</p>
+            <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <div class="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
+                <app-avatar [name]="member.fullName ?? member.email" />
+                <div class="min-w-0">
+                  <p class="text-label text-foreground">
+                    {{ member.fullName ?? 'Sans nom' }}
+                    @if (member.userId === auth.user()?.id) {
+                      <span class="text-body-sm font-normal text-foreground-muted">(vous)</span>
+                    }
+                    @if (admin() && member.userId === organization().ownerId) {
+                      <span class="ml-1 text-caption font-normal text-accent-text"
+                        >propriétaire</span
+                      >
+                    }
+                  </p>
+                  <p class="truncate text-body-sm text-foreground-secondary">{{ member.email }}</p>
+                </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 @if (member.status !== 'ACTIVE') {
@@ -252,24 +261,18 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                       <app-option [value]="role">{{ roleLabels[role] }}</app-option>
                     }
                   </app-select>
-                  <button
-                    appButton
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    (click)="toggleStatus(member)"
-                  >
-                    {{ member.status === 'ACTIVE' ? 'Suspendre' : 'Réactiver' }}
-                  </button>
-                  <button
-                    appButton
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    (click)="actionError.set(null); removing.set(member)"
-                  >
-                    Retirer
-                  </button>
+                  <app-row-menu [label]="'Actions pour ' + (member.fullName ?? member.email)">
+                    <button type="button" (click)="toggleStatus(member)">
+                      {{ member.status === 'ACTIVE' ? 'Suspendre' : 'Réactiver' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="danger"
+                      (click)="actionError.set(null); removing.set(member)"
+                    >
+                      Retirer
+                    </button>
+                  </app-row-menu>
                 } @else {
                   <app-badge tone="primary">{{ roleLabels[member.roleKey] }}</app-badge>
                 }
@@ -281,10 +284,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 
       @if (pendingInvitations().length > 0) {
         <div class="border-t border-border-subtle">
-          <h3 class="px-4 pt-4 text-label text-foreground-secondary">Invitations en attente</h3>
+          <h3 class="px-5 pt-4 text-label text-foreground-secondary">Invitations en attente</h3>
           <ul class="divide-y divide-border-subtle">
             @for (invitation of pendingInvitations(); track invitation.id) {
-              <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                 <div class="min-w-0">
                   <p class="truncate text-label text-foreground">{{ invitation.email }}</p>
                   <p class="text-body-sm text-foreground-muted">

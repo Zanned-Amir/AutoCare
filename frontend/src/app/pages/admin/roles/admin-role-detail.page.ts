@@ -86,6 +86,10 @@ function toKey(label: string): string {
           ? 'Donnez-lui un nom puis cochez ce qu’il peut faire.'
           : 'Permissions par module, comparées aux autres rôles.'
       "
+      [breadcrumbs]="[
+        { label: 'Rôles & permissions', path: '/admin/roles' },
+        { label: creating() ? 'Nouveau rôle' : (role.data()?.label ?? '…') },
+      ]"
     >
       @if (!creating() && !editing() && canManage() && role.data()) {
         <button appButton actions type="button" (click)="startEdit()">Modifier le rôle</button>
@@ -286,10 +290,7 @@ function toKey(label: string): string {
         }
 
         @if (!creating() && canAudit() && role.data(); as current) {
-          <app-card class="max-w-3xl">
-            <h2 class="mb-3 text-h4">Historique</h2>
-            <app-audit-trail targetType="ROLE" [targetId]="current.id" />
-          </app-card>
+          <app-audit-trail class="max-w-3xl" targetType="ROLE" [targetId]="current.id" />
         }
       }
     </div>
