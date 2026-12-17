@@ -21,3 +21,5 @@ export * from './search-select';
 export * from './select';
 export * from './spinner';
 export * from './stepper';
+export * from './switch';
+export * from './toast';

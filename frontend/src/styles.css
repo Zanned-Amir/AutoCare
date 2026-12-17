@@ -282,7 +282,9 @@
   box-shadow: 0 6px 16px -6px rgb(15 21 24 / 0.45);
   font: 600 12px/1.15 var(--font-sans);
   cursor: pointer;
-  transition: transform 120ms ease, background 120ms ease;
+  transition:
+    transform 120ms ease,
+    background 120ms ease;
 }
 .ac-pin::after {
   content: '';
@@ -335,22 +337,37 @@
   cursor: grab;
 }
 @keyframes ac-pulse {
-  0% { box-shadow: 0 0 0 0 rgb(47 128 237 / 0.5); }
-  70% { box-shadow: 0 0 0 14px rgb(47 128 237 / 0); }
-  100% { box-shadow: 0 0 0 0 rgb(47 128 237 / 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgb(47 128 237 / 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgb(47 128 237 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(47 128 237 / 0);
+  }
 }
 /* Overlays (toutestcasa Modal / Drawer): fade the backdrop, the panel rises (phone sheet), pops (dialog) or slides (drawer). */
 @keyframes ac-fade-in {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 @keyframes ac-rise-in {
-  from { transform: translateY(100%); }
+  from {
+    transform: translateY(100%);
+  }
 }
 @keyframes ac-pop-in {
-  from { opacity: 0; transform: scale(0.95); }
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
 }
 @keyframes ac-slide-in-right {
-  from { transform: translateX(100%); }
+  from {
+    transform: translateX(100%);
+  }
 }
 .ac-overlay-in {
   animation: ac-fade-in 150ms ease-out;
@@ -391,41 +408,116 @@ app-map.ac-map--dark .leaflet-tile-pane {
  * In the components layer so a utility on the element (h-9, w-24, rounded-…) still wins.
  */
 @layer components {
+  /* Taleb-style fields: outlined 12px rectangles, a ring in the brand colour on focus. */
   .ac-field {
-    height: 52px;
+    height: 48px;
     width: 100%;
-    border-radius: 9999px;
-    border: 1.5px solid transparent;
-    background: var(--color-background-subtle);
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
     padding: 0 1rem;
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.2;
     color: var(--color-foreground);
     outline: none;
-    transition: border-color 120ms ease, background-color 120ms ease;
+    transition:
+      border-color 120ms ease,
+      box-shadow 120ms ease;
   }
   .ac-field::placeholder {
-    color: var(--color-foreground-secondary);
+    color: var(--color-foreground-muted);
   }
   .ac-field:focus {
-    border-color: var(--color-accent);
-    background: var(--color-surface);
+    border-color: var(--color-ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 30%, transparent);
   }
   .ac-field[aria-invalid='true'] {
     border-color: var(--color-error);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 20%, transparent);
   }
   .ac-field:disabled {
     cursor: not-allowed;
-    color: var(--color-foreground-muted);
+    opacity: 0.6;
   }
   textarea.ac-field {
     height: auto;
     min-height: 6rem;
-    border-radius: 1.25rem;
+    border-radius: 0.75rem;
     padding: 0.75rem 1rem;
   }
   select.ac-field {
     padding-right: 2.25rem;
+  }
+}
+
+/*
+ * Checkboxes in the taleb style: 20px rounded square, 2px border, filled with the primary
+ * colour and a white tick when checked, a dash when indeterminate. Unlayered on purpose,
+ * so it wins over the older `size-4 accent-primary` utilities on existing inputs.
+ */
+input[type='checkbox'] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 2px solid var(--color-border);
+  border-radius: 0.375rem;
+  background-color: var(--color-surface);
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    box-shadow 120ms;
+}
+input[type='checkbox']:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+input[type='checkbox']:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 45%, transparent);
+}
+input[type='checkbox']::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  background-color: var(--color-primary-foreground);
+  transform: scale(0);
+  transition: transform 120ms;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+input[type='checkbox']:checked,
+input[type='checkbox']:indeterminate {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+}
+input[type='checkbox']:checked::before,
+input[type='checkbox']:indeterminate::before {
+  transform: scale(1);
+}
+input[type='checkbox']:indeterminate::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.ac-toast-in {
+  animation: ac-toast-in 180ms ease-out;
+}
+@keyframes ac-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-toast-in {
+    animation: none;
   }
 }

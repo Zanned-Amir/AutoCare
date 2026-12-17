@@ -3,6 +3,7 @@ package tn.autocare.shared.mail;
 import java.nio.charset.StandardCharsets;
 import java.time.Year;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.MessageSource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -31,8 +32,15 @@ class AsyncMailSender {
 
 	private final WebAppProperties webApp;
 
+	private final ObjectProvider<OutgoingMailGate> mailGate;
+
 	@Async
 	public void send(MailMessage message) {
+		OutgoingMailGate gate = mailGate.getIfAvailable();
+		if (gate != null && !gate.allowsOutgoingMail()) {
+			log.warn("E-mails are paused: '{}' to {} not sent", message.template(), message.to());
+			return;
+		}
 		try {
 			MimeMessage mime = javaMailSender.createMimeMessage();
 			MimeMessageHelper helper = new MimeMessageHelper(mime, false, StandardCharsets.UTF_8.name());
