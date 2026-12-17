@@ -25,7 +25,7 @@ Check usage: `systemctl status pm2-autocare` (memory of API + AI) and `docker st
 
 ## Test accounts
 
-Demo data is on (`AUTOCARE_DEMO_ENABLED=true`): admin, clients and 6 businesses, all with `AUTOCARE_DEMO_PASSWORD` from `shared/.env`. The list and what to try with each: [Test accounts](../../README.md#test-accounts-demo-data) in the main README.
+Demo data is on (`AUTOCARE_DEMO_ENABLED=true`): admin, clients and 6 businesses, all with `AUTOCARE_DEMO_PASSWORD` from `shared/.env`. To change it, edit that line and restart the API (`pm2 restart autocare-api`): every demo account gets the new password at start-up. The list and what to try with each: [Test accounts](../../README.md#test-accounts-demo-data) in the main README.
 
 ## Hosts
 
