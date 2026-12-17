@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 import { problemMessage } from '@core/api/api';
 import { AuthStore } from '@core/auth/auth.store';
@@ -25,12 +25,25 @@ import {
   Spinner,
   EmptyState,
   RowMenu,
+  BulkBar,
+  BulkNotice,
+  BulkRunner,
+  CheckAll,
+  CheckRow,
+  ConfirmDialog,
+  injectSelection,
+  plural,
 } from '@shared/ui';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 
 @Component({
   selector: 'app-admin-catalog-page',
   imports: [
+    BulkBar,
+    BulkNotice,
+    CheckAll,
+    CheckRow,
+    ConfirmDialog,
     RowMenu,
     EmptyState,
     AdminPageHeader,
@@ -91,7 +104,19 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
         (resetAll)="filters.reset()"
       />
 
-      <app-card class="mt-4 overflow-hidden p-0">
+      <app-confirm-dialog
+        [open]="bulkDeactivating()"
+        tone="danger"
+        icon="wrench"
+        [title]="'Désactiver ' + plural(toDeactivate().length, 'service') + ' ?'"
+        description="Ils quittent le catalogue et la recherche. Les offres et les demandes en cours restent."
+        confirmLabel="Désactiver"
+        [busy]="bulk.busy()"
+        (confirmed)="bulkSetActive(false)"
+        (cancelled)="bulkDeactivating.set(false)"
+      />
+      <div class="mt-4"><app-bulk-notice [runner]="bulk" /></div>
+      <app-card class="overflow-hidden p-0">
         @if (services.isPending()) {
           <div class="p-6"><app-spinner /></div>
         } @else if (services.data(); as page) {
@@ -99,6 +124,9 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
             <table class="ac-table">
               <thead>
                 <tr>
+                  @if (canManage()) {
+                    <th class="ac-cell-check"><input [appCheckAll]="selection" /></th>
+                  }
                   <th>Service</th>
                   <th>Prestataires</th>
                   <th>Statut</th>
@@ -107,7 +135,12 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
               </thead>
               <tbody>
                 @for (service of page.content; track service.id) {
-                  <tr>
+                  <tr [class.is-selected]="selection.has(service)">
+                    @if (canManage()) {
+                      <td class="ac-cell-check">
+                        <input [appCheckRow]="selection" [row]="service" [label]="service.name" />
+                      </td>
+                    }
                     <td>
                       <div class="flex items-center gap-3">
                         <span
@@ -159,6 +192,28 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
           }
         }
       </app-card>
+      <app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
+        @if (toActivate().length) {
+          <button
+            type="button"
+            class="ac-bulk-button"
+            [disabled]="bulk.busy()"
+            (click)="bulkSetActive(true)"
+          >
+            Réactiver ({{ toActivate().length }})
+          </button>
+        }
+        @if (toDeactivate().length) {
+          <button
+            type="button"
+            class="ac-bulk-button danger"
+            [disabled]="bulk.busy()"
+            (click)="bulkDeactivating.set(true)"
+          >
+            Désactiver ({{ toDeactivate().length }})
+          </button>
+        }
+      </app-bulk-bar>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -201,6 +256,33 @@ export class AdminCatalogPage {
   protected readonly providerCounts = injectProviderCountsQuery();
   protected readonly activation = injectAutoServiceActivationMutation();
   protected readonly actionError = signal<string | null>(null);
+  protected readonly selection = injectSelection(
+    () => this.services.data()?.content,
+    (service: AutoService) => service.id,
+  );
+  protected readonly toActivate = computed(() =>
+    this.selection.items().filter((service) => !service.active),
+  );
+  protected readonly toDeactivate = computed(() =>
+    this.selection.items().filter((service) => service.active),
+  );
+  protected readonly bulk = new BulkRunner();
+  protected readonly bulkDeactivating = signal(false);
+  protected readonly plural = plural;
+
+  protected bulkSetActive(active: boolean): void {
+    void this.bulk
+      .run(
+        this.selection,
+        active ? this.toActivate() : this.toDeactivate(),
+        (service) => this.activation.mutateAsync({ id: service.id, active }),
+        (n) =>
+          active
+            ? plural(n, 'service réactivé', 'services réactivés')
+            : plural(n, 'service désactivé', 'services désactivés'),
+      )
+      .then(() => this.bulkDeactivating.set(false));
+  }
 
   protected icon(service: AutoService): IconName {
     return serviceIcon(service.name, service.icon);

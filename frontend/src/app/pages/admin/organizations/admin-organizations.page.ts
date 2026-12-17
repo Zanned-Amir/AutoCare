@@ -39,6 +39,13 @@ import {
   Avatar,
   Pager,
   RowMenu,
+  BulkBar,
+  BulkNotice,
+  BulkRunner,
+  CheckAll,
+  CheckRow,
+  injectSelection,
+  plural,
 } from '@shared/ui';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 
@@ -56,6 +63,10 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
 @Component({
   selector: 'app-admin-organizations-page',
   imports: [
+    BulkBar,
+    BulkNotice,
+    CheckAll,
+    CheckRow,
     RowMenu,
     Pager,
     Avatar,
@@ -113,6 +124,18 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
         (confirmed)="confirmSuspend()"
         (cancelled)="suspendTarget.set(null)"
       />
+      <app-confirm-dialog
+        [open]="bulkSuspending()"
+        tone="danger"
+        icon="building"
+        [title]="'Suspendre ' + plural(toSuspend().length, 'entreprise') + ' ?'"
+        description="Elles disparaissent de la recherche et ne reçoivent plus de demandes. Vous pourrez les valider à nouveau."
+        confirmLabel="Suspendre"
+        [busy]="bulk.busy()"
+        (confirmed)="bulkSuspend()"
+        (cancelled)="bulkSuspending.set(false)"
+      />
+      <app-bulk-notice [runner]="bulk" />
 
       @if (createdName(); as name) {
         <p class="mb-4 rounded-2xl bg-success-subtle px-4 py-3 text-body-sm text-success">
@@ -165,6 +188,7 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
             <table class="ac-table">
               <thead>
                 <tr>
+                  <th class="ac-cell-check"><input [appCheckAll]="selection" /></th>
                   <th>Entreprise</th>
                   <th>Ville</th>
                   <th>Téléphone</th>
@@ -175,7 +199,14 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
               </thead>
               <tbody>
                 @for (organization of page.content; track organization.id) {
-                  <tr>
+                  <tr [class.is-selected]="selection.has(organization)">
+                    <td class="ac-cell-check">
+                      <input
+                        [appCheckRow]="selection"
+                        [row]="organization"
+                        [label]="organization.name"
+                      />
+                    </td>
                     <td>
                       <div class="flex items-center gap-3">
                         <app-avatar [name]="organization.name" />
@@ -244,7 +275,7 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
                   </tr>
                   @if (documentsFor() === organization.id) {
                     <tr>
-                      <td colspan="6" class="ac-cell-wide">
+                      <td colspan="7" class="ac-cell-wide">
                         @for (document of documents.data() ?? []; track document.id) {
                           <a
                             [href]="document.url"
@@ -273,6 +304,28 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
           <app-pager [page]="page.page" (go)="pageIndex.set($event)" />
         }
       </app-card>
+      <app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
+        @if (toApprove().length) {
+          <button
+            type="button"
+            class="ac-bulk-button"
+            [disabled]="bulk.busy()"
+            (click)="bulkApprove()"
+          >
+            Valider ({{ toApprove().length }})
+          </button>
+        }
+        @if (toSuspend().length) {
+          <button
+            type="button"
+            class="ac-bulk-button danger"
+            [disabled]="bulk.busy()"
+            (click)="bulkSuspending.set(true)"
+          >
+            Suspendre ({{ toSuspend().length }})
+          </button>
+        }
+      </app-bulk-bar>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -335,6 +388,40 @@ export class AdminOrganizationsPage {
       sort: this.sort(),
     });
   protected readonly moderate = injectModerateOrganizationMutation();
+  protected readonly selection = injectSelection(
+    () => this.organizations.data()?.content,
+    (organization: Organization) => organization.id,
+  );
+  /** Pending ones are validated, suspended ones reactivated: the same call. */
+  protected readonly toApprove = computed(() =>
+    this.selection.items().filter((o) => o.status !== 'APPROVED'),
+  );
+  protected readonly toSuspend = computed(() =>
+    this.selection.items().filter((o) => o.status !== 'SUSPENDED'),
+  );
+  protected readonly bulkSuspending = signal(false);
+  protected readonly bulk = new BulkRunner();
+  protected readonly plural = plural;
+
+  protected bulkApprove(): void {
+    void this.bulk.run(
+      this.selection,
+      this.toApprove(),
+      (o) => this.moderate.mutateAsync({ id: o.id, action: 'approve' }),
+      (n) => plural(n, 'entreprise validée', 'entreprises validées'),
+    );
+  }
+
+  protected bulkSuspend(): void {
+    void this.bulk
+      .run(
+        this.selection,
+        this.toSuspend(),
+        (o) => this.moderate.mutateAsync({ id: o.id, action: 'suspend' }),
+        (n) => plural(n, 'entreprise suspendue', 'entreprises suspendues'),
+      )
+      .then(() => this.bulkSuspending.set(false));
+  }
   /** ?new=1 (dashboard shortcut) opens the create form. */
   readonly new = input<string>();
   protected readonly creating = linkedSignal(() => this.new() === '1');
