@@ -408,6 +408,148 @@ app-map.ac-map--dark .leaflet-tile-pane {
  * In the components layer so a utility on the element (h-9, w-24, rounded-…) still wins.
  */
 @layer components {
+  .ac-card {
+    padding: 1.5rem;
+  }
+
+  /* Backoffice: tighter corners and flat cards, as in taleb (the public site keeps 24px). */
+  .ac-backoffice {
+    --radius-card: 1rem;
+    --shadow-card: 0 1px 2px rgb(11 72 80 / 0.05);
+  }
+
+  /*
+   * Backoffice list: column titles on a tinted band, full-width hairlines, hover on the row.
+   * On a phone each row becomes a block: the first cell on its own line, the others side by side.
+   * `ac-cell-end`: numbers and the actions column. `ac-cell-wide`: a cell across the row.
+   */
+  .ac-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .ac-table th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-foreground-secondary);
+    background: var(--color-background-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+  .ac-table td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+    color: var(--color-foreground-secondary);
+  }
+  .ac-table :is(th, td):first-child {
+    padding-left: 1.25rem;
+  }
+  .ac-table :is(th, td):last-child {
+    padding-right: 1.25rem;
+  }
+  .ac-table tbody tr + tr {
+    border-top: 1px solid var(--color-border-subtle);
+  }
+  .ac-table tbody tr:hover {
+    background: var(--color-background-subtle);
+  }
+  .ac-table tbody tr:has(> .ac-cell-wide):hover {
+    background: none;
+  }
+  .ac-table .ac-cell-end {
+    text-align: right;
+  }
+  .ac-table td.ac-cell-end {
+    white-space: nowrap;
+  }
+  @media (width < 48rem) {
+    .ac-table:not(.ac-table--fixed),
+    .ac-table:not(.ac-table--fixed) tbody {
+      display: block;
+    }
+    .ac-table:not(.ac-table--fixed) thead {
+      display: none;
+    }
+    .ac-table:not(.ac-table--fixed) tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      padding: 0.875rem 1rem;
+    }
+    .ac-table:not(.ac-table--fixed) td {
+      padding: 0;
+    }
+    .ac-table:not(.ac-table--fixed) td:first-child {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+    .ac-table:not(.ac-table--fixed) td.ac-cell-end:last-child {
+      margin-left: auto;
+    }
+  }
+
+  /* "⋯" menu (RowMenu): a native popover placed under its button. */
+  .ac-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    min-width: 12rem;
+    padding: 0.375rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 0.875rem;
+    background: var(--color-surface);
+    color: var(--color-foreground);
+    box-shadow: var(--shadow-raised);
+  }
+  .ac-menu > :is(a, button) {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    text-align: left;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .ac-menu > :is(a, button):is(:hover, :focus-visible) {
+    background: var(--color-background-subtle);
+    outline: none;
+  }
+  .ac-menu > .danger {
+    color: var(--color-error);
+  }
+  .ac-menu > .danger:is(:hover, :focus-visible) {
+    background: var(--color-error-subtle);
+  }
+  .ac-menu > :disabled {
+    opacity: 0.5;
+  }
+
+  .ac-pager-button {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.625rem;
+    background: var(--color-surface);
+    color: var(--color-foreground);
+  }
+  .ac-pager-button:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+  .ac-pager-button:disabled {
+    opacity: 0.4;
+  }
+
   /* Taleb-style fields: outlined 12px rectangles, a ring in the brand colour on focus. */
   .ac-field {
     height: 48px;

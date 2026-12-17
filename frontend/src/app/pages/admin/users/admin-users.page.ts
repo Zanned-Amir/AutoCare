@@ -34,8 +34,13 @@ import {
   FilterValues,
   Spinner,
   EmptyState,
+  Avatar,
+  Pager,
+  RowMenu,
 } from '@shared/ui';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
+
+const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 
 const DEFAULT_SORT = 'createdAt,desc';
 
@@ -66,6 +71,9 @@ const SORT_OPTIONS = [
 @Component({
   selector: 'app-admin-users-page',
   imports: [
+    RowMenu,
+    Pager,
+    Avatar,
     EmptyState,
     AdminPageHeader,
     ExportButton,
@@ -143,101 +151,99 @@ const SORT_OPTIONS = [
         </p>
       }
 
-      <app-card class="mt-4 p-0">
+      <app-card class="mt-4 overflow-hidden p-0">
         @if (users.isPending()) {
           <div class="p-6"><app-spinner /></div>
         } @else if (users.data(); as page) {
-          <ul class="divide-y divide-border-subtle">
-            @for (user of page.content; track user.id) {
-              <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div class="min-w-0">
-                  <a
-                    [routerLink]="['/admin/users', user.id]"
-                    class="text-label text-foreground hover:text-primary hover:underline"
-                    >{{ user.fullName }}</a
-                  >
-                  <p class="truncate text-body-sm text-foreground-secondary">{{ user.email }}</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  @for (role of user.roles; track role) {
-                    <app-badge [tone]="role === 'ADMIN' ? 'primary' : 'neutral'">{{
-                      roleLabel(role)
-                    }}</app-badge>
-                  }
-                  @if (!user.passwordSet) {
-                    <app-badge tone="info">Invitation envoyée</app-badge>
-                  } @else if (!user.emailVerified) {
-                    <app-badge tone="warning">E-mail non confirmé</app-badge>
-                  }
-                  @if (!user.active) {
-                    <app-badge tone="error">Suspendu</app-badge>
-                  }
-                  @if (canManage() && user.id !== auth.user()?.id) {
-                    @if (canReadRoles()) {
-                      <button
-                        appButton
-                        variant="ghost"
-                        size="sm"
-                        type="button"
-                        (click)="rolesError.set(null); assigning.set(user)"
-                      >
-                        Rôles
-                      </button>
-                    }
-                    <button
-                      appButton
-                      [variant]="user.active ? 'ghost' : 'secondary'"
-                      size="sm"
-                      type="button"
-                      (click)="toggleActive(user)"
-                    >
-                      {{ user.active ? 'Suspendre' : 'Réactiver' }}
-                    </button>
-                  }
-                </div>
-              </li>
-            } @empty {
-              <li>
-                <app-empty-state
-                  image="empty-search"
-                  size="sm"
-                  title="Aucun utilisateur"
-                  description="Aucun compte ne correspond à ces filtres."
-                />
-              </li>
-            }
-          </ul>
-          @if (page.page.totalPages > 1) {
-            <div
-              class="flex items-center justify-between border-t border-border-subtle px-4 py-3 text-body-sm"
-            >
-              <span class="text-foreground-secondary"
-                >Page {{ page.page.number + 1 }} / {{ page.page.totalPages }}</span
-              >
-              <div class="flex gap-2">
-                <button
-                  appButton
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  [disabled]="page.page.number === 0"
-                  (click)="pageIndex.set(page.page.number - 1)"
-                >
-                  Précédent
-                </button>
-                <button
-                  appButton
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  [disabled]="page.page.number + 1 >= page.page.totalPages"
-                  (click)="pageIndex.set(page.page.number + 1)"
-                >
-                  Suivant
-                </button>
-              </div>
-            </div>
+          @if (page.content.length) {
+            <table class="ac-table">
+              <thead>
+                <tr>
+                  <th>Utilisateur</th>
+                  <th>Téléphone</th>
+                  <th>Rôles</th>
+                  <th>Inscrit le</th>
+                  <th>Statut</th>
+                  <th class="ac-cell-end"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of page.content; track user.id) {
+                  <tr>
+                    <td>
+                      <div class="flex items-center gap-3">
+                        <app-avatar [name]="user.fullName" />
+                        <div class="min-w-0">
+                          <a
+                            [routerLink]="['/admin/users', user.id]"
+                            class="text-label text-foreground hover:text-primary hover:underline"
+                            >{{ user.fullName }}</a
+                          >
+                          <p class="text-caption break-all text-foreground-muted">
+                            {{ user.email }}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="whitespace-nowrap tabular-nums" [class.max-md:hidden]="!user.phone">
+                      {{ user.phone ?? '—' }}
+                    </td>
+                    <td>
+                      <div class="flex flex-wrap gap-1.5">
+                        @for (role of user.roles; track role) {
+                          <app-badge [tone]="role === 'ADMIN' ? 'primary' : 'neutral'">{{
+                            roleLabel(role)
+                          }}</app-badge>
+                        }
+                      </div>
+                    </td>
+                    <td class="whitespace-nowrap max-md:hidden">{{ format(user.createdAt) }}</td>
+                    <td>
+                      @if (!user.active) {
+                        <app-badge tone="error">Suspendu</app-badge>
+                      } @else if (!user.passwordSet) {
+                        <app-badge tone="info">Invitation envoyée</app-badge>
+                      } @else if (!user.emailVerified) {
+                        <app-badge tone="warning">E-mail non confirmé</app-badge>
+                      } @else {
+                        <app-badge tone="success">Actif</app-badge>
+                      }
+                    </td>
+                    <td class="ac-cell-end">
+                      <app-row-menu [label]="'Actions pour ' + user.fullName">
+                        <a [routerLink]="['/admin/users', user.id]">Ouvrir la fiche</a>
+                        @if (canManage() && user.id !== auth.user()?.id) {
+                          @if (canReadRoles()) {
+                            <button
+                              type="button"
+                              (click)="rolesError.set(null); assigning.set(user)"
+                            >
+                              Gérer les rôles
+                            </button>
+                          }
+                          <button
+                            type="button"
+                            [class.danger]="user.active"
+                            (click)="toggleActive(user)"
+                          >
+                            {{ user.active ? 'Suspendre' : 'Réactiver' }}
+                          </button>
+                        }
+                      </app-row-menu>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <app-empty-state
+              image="empty-search"
+              size="sm"
+              title="Aucun utilisateur"
+              description="Aucun compte ne correspond à ces filtres."
+            />
           }
+          <app-pager [page]="page.page" (go)="pageIndex.set($event)" />
         }
       </app-card>
     </div>
@@ -356,6 +362,10 @@ export class AdminUsersPage {
   protected closeSuspend(): void {
     this.suspending.set(null);
     this.actionError.set(null);
+  }
+
+  protected format(value: string): string {
+    return dateFormat.format(new Date(value));
   }
 
   protected roleLabel(name: string): string {

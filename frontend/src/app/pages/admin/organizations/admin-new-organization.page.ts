@@ -16,6 +16,10 @@ import { Button, Card } from '@shared/ui';
   template: `
     <app-admin-page-header
       title="Nouvelle entreprise"
+      [breadcrumbs]="[
+        { label: 'Entreprises', path: '/admin/organizations' },
+        { label: 'Nouvelle entreprise' },
+      ]"
       subtitle="Ouvrez un garage ou une boutique pour vous-même ou pour un compte existant."
     ></app-admin-page-header>
     <div class="px-4 py-5 md:px-8 md:py-8">

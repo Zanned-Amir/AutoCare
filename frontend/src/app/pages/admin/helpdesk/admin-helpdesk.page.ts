@@ -120,7 +120,7 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
             <input
               aria-label="Recherche"
               placeholder="Sujet ou TK-…"
-              class="h-10 w-full rounded-full border border-border-subtle bg-surface pr-4 pl-10 text-body-sm placeholder:text-foreground-muted focus:border-accent focus:outline-none"
+              class="h-10 w-full rounded-xl border border-border bg-surface pr-4 pl-10 text-body-sm transition-shadow placeholder:text-foreground-muted focus:border-ring focus:ring-3 focus:ring-ring/25 focus:outline-none"
               (change)="patch({ q: $any($event.target).value })"
             />
           </div>
@@ -144,65 +144,85 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
         </div>
       </div>
 
-      <app-card class="mt-4 p-0">
+      <app-card class="mt-4 overflow-hidden p-0">
         @if (tickets.isPending()) {
           <div class="p-6"><app-spinner /></div>
         } @else if (tickets.data(); as page) {
-          <ul class="divide-y divide-border-subtle">
-            @for (t of page.content; track t.publicId) {
-              <li>
-                <a
-                  [routerLink]="['/admin/helpdesk', t.publicId]"
-                  class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-surface-muted"
-                >
-                  <div class="min-w-0">
-                    <p class="text-label text-foreground">{{ t.subject }}</p>
-                    <p class="text-caption text-foreground-muted">
-                      <span class="text-plate">{{ t.publicId }}</span> · {{ t.customerName }} ·
-                      {{ t.assigneeName ?? 'non assignée' }}
-                    </p>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    @if (breached(t)) {
-                      <app-badge tone="error">SLA dépassé</app-badge>
-                    } @else if (!t.firstResponseAt && t.firstResponseDueAt) {
-                      <span class="text-caption text-foreground-secondary"
-                        >1re réponse {{ due(t.firstResponseDueAt) }}</span
+          @if (page.content.length) {
+            <table class="ac-table">
+              <thead>
+                <tr>
+                  <th>Sujet</th>
+                  <th>Client</th>
+                  <th>Agent</th>
+                  <th>1re réponse</th>
+                  <th>Priorité</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of page.content; track t.publicId) {
+                  <tr>
+                    <td>
+                      <a
+                        [routerLink]="['/admin/helpdesk', t.publicId]"
+                        class="text-label text-foreground hover:text-primary hover:underline"
+                        >{{ t.subject }}</a
                       >
-                    }
-                    <app-badge [tone]="priorityTones[t.priority]">{{
-                      priorityLabels[t.priority]
-                    }}</app-badge>
-                    <app-badge [tone]="statusTones[t.status]">{{
-                      statusLabels[t.status]
-                    }}</app-badge>
-                  </div>
-                </a>
-              </li>
-            } @empty {
-              <li>
-                <app-empty-state
-                  image="support"
-                  size="sm"
-                  title="Aucune demande de support"
-                  description="Aucun ticket ne correspond à ces filtres."
-                />
-              </li>
-            }
-          </ul>
+                      <p class="text-plate text-caption text-foreground-muted">{{ t.publicId }}</p>
+                    </td>
+                    <td>{{ t.customerName ?? '—' }}</td>
+                    <td [class.text-foreground-muted]="!t.assigneeName">
+                      {{ t.assigneeName ?? 'Non assignée' }}
+                    </td>
+                    <td class="whitespace-nowrap">
+                      @if (breached(t)) {
+                        <app-badge tone="error">SLA dépassé</app-badge>
+                      } @else if (t.firstResponseAt) {
+                        Envoyée
+                      } @else if (t.firstResponseDueAt) {
+                        {{ due(t.firstResponseDueAt) }}
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td>
+                      <app-badge [tone]="priorityTones[t.priority]">{{
+                        priorityLabels[t.priority]
+                      }}</app-badge>
+                    </td>
+                    <td>
+                      <app-badge [tone]="statusTones[t.status]">{{
+                        statusLabels[t.status]
+                      }}</app-badge>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <app-empty-state
+              image="support"
+              size="sm"
+              title="Aucune demande de support"
+              description="Aucun ticket ne correspond à ces filtres."
+            />
+          }
         }
       </app-card>
 
-      <app-card class="mt-6 max-w-3xl">
-        <h2 class="text-h4">Délais (SLA)</h2>
-        <p class="mb-3 text-body-sm text-foreground-secondary">
-          Minutes avant la première réponse et la résolution, selon la priorité.
-        </p>
-        <div class="-mx-2 overflow-x-auto px-2">
-          <table class="w-full min-w-[480px] text-body-sm">
+      <app-card class="mt-6 max-w-3xl overflow-hidden p-0">
+        <div class="border-b border-border-subtle px-5 py-4">
+          <h2 class="text-h4">Délais (SLA)</h2>
+          <p class="text-body-sm text-foreground-secondary">
+            Minutes avant la première réponse et la résolution, selon la priorité.
+          </p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="ac-table ac-table--fixed min-w-[480px]">
             <thead>
-              <tr class="text-left text-foreground-muted">
-                <th class="py-1">Priorité</th>
+              <tr>
+                <th>Priorité</th>
                 <th>1re réponse</th>
                 <th>Résolution</th>
                 <th>Actif</th>
@@ -211,13 +231,13 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
             </thead>
             <tbody>
               @for (p of sla.data() ?? []; track p.priority) {
-                <tr class="border-t border-border-subtle">
-                  <td class="py-2">{{ priorityLabels[p.priority] }}</td>
+                <tr>
+                  <td class="text-label text-foreground">{{ priorityLabels[p.priority] }}</td>
                   <td>
                     <input
                       type="number"
                       min="1"
-                      [class]="inputClasses + ' h-8 w-24'"
+                      [class]="inputClasses + ' h-9 w-24'"
                       [value]="p.firstResponseMinutes"
                       [disabled]="!canConfigure()"
                       (change)="edit(p, 'firstResponseMinutes', $any($event.target).value)"
@@ -227,7 +247,7 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
                     <input
                       type="number"
                       min="1"
-                      [class]="inputClasses + ' h-8 w-24'"
+                      [class]="inputClasses + ' h-9 w-24'"
                       [value]="p.resolutionMinutes"
                       [disabled]="!canConfigure()"
                       (change)="edit(p, 'resolutionMinutes', $any($event.target).value)"
@@ -251,7 +271,7 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
           </table>
         </div>
         @if (slaError(); as message) {
-          <p class="mt-2 text-body-sm text-error">{{ message }}</p>
+          <p class="px-5 py-3 text-body-sm text-error">{{ message }}</p>
         }
       </app-card>
     </div>

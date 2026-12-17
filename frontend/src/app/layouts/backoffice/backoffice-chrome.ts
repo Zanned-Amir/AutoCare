@@ -6,6 +6,8 @@ import { Injectable, signal } from '@angular/core';
  */
 @Injectable()
 export class BackofficeChrome {
+  /** First crumb of every page: the dashboard (admin) or the garage (pro). Set by the layout. */
+  readonly home = signal<{ label: string; path: string } | null>(null);
   readonly title = signal<string | null>(null);
   readonly parentPath = signal<string | null>(null);
 }

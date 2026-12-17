@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
 
 import { cn } from '@shared/utils/cn';
 
-/** Filter chip (toutestcasa Chip): pill, strong border; selected = petrol fill. */
+/** Filter chip (taleb CountChip): pill with a thin border; selected = petrol fill. */
 export function chipClass(selected: boolean, extra = ''): string {
   return cn(
-    'inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 font-heading text-body-sm whitespace-nowrap transition-colors select-none',
+    'inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 text-body-sm font-semibold whitespace-nowrap transition-colors select-none',
     selected
-      ? 'border-transparent bg-primary text-primary-foreground'
-      : 'border-border-strong bg-surface text-foreground-secondary hover:bg-background-subtle',
+      ? 'border-primary bg-primary text-primary-foreground'
+      : 'border-border bg-surface text-foreground-secondary hover:border-primary hover:text-primary',
     extra,
   );
 }
@@ -16,10 +16,8 @@ export function chipClass(selected: boolean, extra = ''): string {
 /** Count inside a chip: white tint on the selected one. */
 export function chipCountClass(selected: boolean): string {
   return cn(
-    'rounded-full px-2 py-0.5 text-caption tabular-nums',
-    selected
-      ? 'bg-white/20 text-primary-foreground'
-      : 'bg-background-subtle text-foreground-secondary',
+    '-mr-1.5 rounded-full px-2 py-0.5 text-caption tabular-nums',
+    selected ? 'bg-white/20 text-primary-foreground' : 'bg-surface-muted text-foreground-secondary',
   );
 }
 
@@ -28,14 +26,14 @@ export interface SegmentOption<T> {
   label: string;
 }
 
-/** Segmented control (toutestcasa SegmentedControl): subtle track, the chosen segment raised in white. */
+/** Segmented control: a bordered box as high as the other list controls, the choice filled. */
 @Component({
   selector: 'app-segmented',
   template: `
     <div
       role="radiogroup"
       [attr.aria-label]="label()"
-      class="flex h-10 rounded-full bg-surface-muted p-1"
+      class="flex h-10 rounded-xl border border-border bg-surface p-[3px]"
     >
       @for (option of options(); track option.label) {
         <button
@@ -59,9 +57,9 @@ export class Segmented<T> {
 
   protected segmentClass(active: boolean): string {
     return cn(
-      'flex-1 rounded-full px-4 font-heading text-body-sm whitespace-nowrap transition-colors',
+      'flex-1 rounded-[9px] px-3.5 text-body-sm font-semibold whitespace-nowrap transition-colors',
       active
-        ? 'bg-surface font-semibold text-foreground shadow-[0_2px_6px_rgb(20_26_30/0.08)]'
+        ? 'bg-primary text-primary-foreground'
         : 'text-foreground-secondary hover:text-foreground',
     );
   }

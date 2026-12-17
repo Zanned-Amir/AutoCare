@@ -19,6 +19,7 @@ import {
   inputClasses,
   Select,
   SelectOption,
+  RowMenu,
 } from '@shared/ui';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 
@@ -26,6 +27,7 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 @Component({
   selector: 'app-admin-api-keys-page',
   imports: [
+    RowMenu,
     Select,
     SelectOption,
     AdminPageHeader,
@@ -45,9 +47,9 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
         <button appButton actions type="button" (click)="creating.set(true)">Nouvelle clé</button>
       }
     </app-admin-page-header>
-    <div class="px-4 py-5 md:px-8 md:py-8">
+    <div class="flex flex-col gap-6 px-4 py-5 md:px-8 md:py-8">
       @if (secret(); as key) {
-        <app-card class="mt-6 border-signal-500">
+        <app-card class="border-signal-500">
           <h2 class="text-h4">Copiez cette clé maintenant</h2>
           <p class="text-body-sm text-foreground-secondary">Elle ne sera plus jamais affichée.</p>
           <p class="mt-3 select-all break-all rounded-control bg-surface-muted p-3 text-plate">
@@ -65,7 +67,7 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
       }
 
       @if (creating()) {
-        <app-card class="mt-6 max-w-2xl">
+        <app-card class="max-w-2xl">
           <h2 class="mb-4 text-h4">Nouvelle clé</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             <label class="flex flex-col gap-1.5 sm:col-span-2"
@@ -133,31 +135,42 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 
       @if (actionError(); as message) {
         <p
-          class="mt-6 rounded-2xl border border-error bg-error-subtle px-4 py-3 text-body-sm text-error"
+          class="rounded-2xl border border-error bg-error-subtle px-4 py-3 text-body-sm text-error"
         >
           {{ message }}
         </p>
       }
 
-      <app-card class="mt-6 p-0">
+      <app-card class="overflow-hidden p-0">
         @if (apiKeys.isPending()) {
           <div class="p-6"><app-spinner /></div>
-        } @else {
-          <ul class="divide-y divide-border-subtle">
-            @for (k of apiKeys.data()?.content ?? []; track k.id) {
-              <li class="px-4 py-3">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  <div class="min-w-0">
-                    <p class="text-label text-foreground">
-                      {{ k.label }}
-                      <span class="text-plate text-foreground-muted">{{ k.displayPrefix }}</span>
+        } @else if (apiKeys.data()?.content?.length) {
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th>Partenaire</th>
+                <th>Permissions</th>
+                <th>Limite</th>
+                <th>Dernier appel</th>
+                <th>Statut</th>
+                <th class="ac-cell-end"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (k of apiKeys.data()?.content ?? []; track k.id) {
+                <tr>
+                  <td>
+                    <p class="text-label text-foreground">{{ k.label }}</p>
+                    <p class="text-plate text-caption text-foreground-muted">
+                      {{ k.displayPrefix }}
                     </p>
-                    <p class="text-caption text-foreground-muted">
-                      {{ k.permissions.join(', ') }} · {{ k.rateLimitPerMinute }}/min · utilisée
-                      {{ format(k.lastUsedAt) }}
-                    </p>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
+                  </td>
+                  <td>
+                    <span class="text-caption break-words">{{ k.permissions.join(', ') }}</span>
+                  </td>
+                  <td class="whitespace-nowrap tabular-nums">{{ k.rateLimitPerMinute }}/min</td>
+                  <td class="whitespace-nowrap">{{ format(k.lastUsedAt) }}</td>
+                  <td>
                     <app-badge
                       [tone]="
                         k.status === 'ACTIVE'
@@ -168,67 +181,46 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
                       "
                       >{{ statusLabel(k) }}</app-badge
                     >
-                    <button
-                      appButton
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      (click)="usageFor.set(usageFor() === k.id ? null : k.id)"
-                    >
-                      Usage
-                    </button>
-                    @if (k.status !== 'REVOKED') {
+                  </td>
+                  <td class="ac-cell-end">
+                    <app-row-menu [label]="'Actions pour ' + k.label">
                       <button
-                        appButton
-                        variant="ghost"
-                        size="sm"
                         type="button"
-                        (click)="toggleStatus(k)"
+                        (click)="usageFor.set(usageFor() === k.id ? null : k.id)"
                       >
-                        {{ k.status === 'ACTIVE' ? 'Désactiver' : 'Activer' }}
+                        {{ usageFor() === k.id ? 'Masquer l’usage' : 'Voir l’usage' }}
                       </button>
-                      <button
-                        appButton
-                        variant="secondary"
-                        size="sm"
-                        type="button"
-                        (click)="rotate(k)"
-                      >
-                        Régénérer
-                      </button>
-                      <button
-                        appButton
-                        variant="danger"
-                        size="sm"
-                        type="button"
-                        (click)="revoke(k)"
-                      >
-                        Révoquer
-                      </button>
-                    }
-                  </div>
-                </div>
+                      @if (k.status !== 'REVOKED') {
+                        <button type="button" (click)="toggleStatus(k)">
+                          {{ k.status === 'ACTIVE' ? 'Désactiver' : 'Activer' }}
+                        </button>
+                        <button type="button" (click)="rotate(k)">Régénérer</button>
+                        <button type="button" class="danger" (click)="revoke(k)">Révoquer</button>
+                      }
+                    </app-row-menu>
+                  </td>
+                </tr>
                 @if (usageFor() === k.id) {
-                  <div class="mt-3 rounded-control bg-surface-muted p-3 text-caption">
-                    @for (u of usage.data() ?? []; track u.day) {
-                      <p>{{ u.day }} : {{ u.requests }} requêtes, {{ u.rejected }} refusées</p>
-                    } @empty {
-                      <p>Aucun appel sur 30 jours.</p>
-                    }
-                  </div>
+                  <tr>
+                    <td colspan="6" class="ac-cell-wide text-caption">
+                      @for (u of usage.data() ?? []; track u.day) {
+                        <p>{{ u.day }} : {{ u.requests }} requêtes, {{ u.rejected }} refusées</p>
+                      } @empty {
+                        <p>Aucun appel sur 30 jours.</p>
+                      }
+                    </td>
+                  </tr>
                 }
-              </li>
-            } @empty {
-              <li>
-                <app-empty-state
-                  image="empty-search"
-                  size="sm"
-                  title="Aucune clé API"
-                  description="Créez une clé pour donner accès à un partenaire."
-                />
-              </li>
-            }
-          </ul>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <app-empty-state
+            image="empty-search"
+            size="sm"
+            title="Aucune clé API"
+            description="Créez une clé pour donner accès à un partenaire."
+          />
         }
       </app-card>
     </div>

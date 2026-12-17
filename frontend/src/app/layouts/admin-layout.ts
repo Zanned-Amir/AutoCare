@@ -47,6 +47,10 @@ export class AdminLayout {
   private readonly logout = injectLogoutMutation();
   private readonly router = inject(Router);
 
+  constructor() {
+    inject(BackofficeChrome).home.set({ label: 'Tableau de bord', path: '/admin/dashboard' });
+  }
+
   protected signOut(): void {
     this.logout.mutate(undefined, {
       onSettled: () => void this.router.navigateByUrl('/admin/login'),
