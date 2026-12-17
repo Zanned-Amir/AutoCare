@@ -7,6 +7,7 @@ import { OrganizationPermissions } from '@features/organizations/organizations.p
 import { ServiceRequestPermissions } from '@features/service-requests/service-requests.permissions';
 import { RolePermissions } from '@features/roles/roles.permissions';
 import { UserPermissions } from '@features/users/users.permissions';
+import { SettingsPermissions } from '@features/platform/platform.types';
 
 export interface AdminNavItem {
   path: string;
@@ -67,6 +68,20 @@ export const ADMIN_NAV: AdminNavItem[] = [
     label: 'Support',
     icon: 'headset',
     permission: HelpdeskPermissions.TICKET_MANAGE,
+    bottom: true,
+  },
+  {
+    path: 'settings',
+    label: 'Paramètres',
+    icon: 'settings',
+    permission: SettingsPermissions.SETTINGS_READ,
+    bottom: true,
+  },
+  {
+    path: 'developer',
+    label: 'Développeur',
+    icon: 'terminal',
+    permission: SettingsPermissions.DEVELOPER_MANAGE,
     bottom: true,
   },
 ];

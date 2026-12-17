@@ -91,7 +91,7 @@ const fold = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').t
                 type="search"
                 [attr.aria-label]="searchPlaceholder()"
                 [placeholder]="searchPlaceholder()"
-                class="h-10 w-full rounded-full border border-transparent bg-background-subtle pr-3 pl-9 text-body-sm placeholder:text-foreground-muted focus:border-accent focus:outline-none"
+                class="h-10 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-body-sm placeholder:text-foreground-muted focus:border-ring focus:outline-none"
                 [value]="query()"
                 (input)="query.set($any($event.target).value); active.set(0)"
                 (keydown.arrowDown)="$event.preventDefault(); step(1)"
@@ -182,7 +182,7 @@ export class SearchSelect<T> {
 
   protected readonly triggerClass = computed(() =>
     cn(
-      'flex h-[52px] w-full items-center gap-3 rounded-full border bg-surface pr-4 pl-2 text-left transition-colors',
+      'flex h-12 w-full items-center gap-3 rounded-xl border bg-surface pr-4 pl-2 text-left transition-colors',
       this.open() ? 'border-primary' : 'border-border hover:border-border-strong',
     ),
   );
