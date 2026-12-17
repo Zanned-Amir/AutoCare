@@ -4,7 +4,7 @@ export { RolePermissions } from './roles.permissions';
 
 /** Mirrors the backend RoleResponse. */
 export interface Role {
-  id: number;
+  id: string;
   /** Key put in tokens (UPPER_SNAKE), fixed once created. */
   name: string;
   label: string;

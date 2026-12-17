@@ -1,12 +1,12 @@
 /** Mirrors the backend NotificationResponse. */
 export interface AppNotification {
-  id: number;
+  id: string;
   type: string;
   title: string;
   body: string;
   resourceType: 'SERVICE_REQUEST' | 'ORGANIZATION' | string | null;
-  resourceId: number | null;
-  organizationId: number | null;
+  resourceId: string | null;
+  organizationId: string | null;
   read: boolean;
   createdAt: string;
 }

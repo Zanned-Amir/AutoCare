@@ -91,7 +91,7 @@ class ApiKeyFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer id = JsonPath.read(created, "$.apiKey.id");
+		String id = JsonPath.read(created, "$.apiKey.id");
 		String oldKey = JsonPath.read(created, "$.key");
 
 		String rotated = mvc.perform(post("/admin/api-keys/" + id + "/rotate").header("Authorization", admin))

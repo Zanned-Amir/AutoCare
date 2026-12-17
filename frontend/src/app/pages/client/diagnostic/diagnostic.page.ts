@@ -2,11 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  input,
   linkedSignal,
   signal,
 } from '@angular/core';
 
+import { injectLinkState } from '@core/navigation/link-state';
 import { problemMessage } from '@core/api/api';
 import { DiagnosticResultCard } from '@features/diagnostic/components/diagnostic-result-card';
 import {
@@ -216,8 +216,8 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DiagnosticPage {
-  /** Query param from the vehicle page. */
-  readonly vehicleId = input<string>();
+  /** Holds the vehicle when coming from its page. */
+  private readonly link = injectLinkState();
 
   protected readonly inputClasses = inputClasses;
   protected readonly urgencyTones = urgencyTones;
@@ -226,12 +226,12 @@ export class DiagnosticPage {
   protected readonly history = injectMyDiagnosticsQuery(() => 0);
   protected readonly run = injectRunDiagnosticMutation();
 
-  protected readonly vehicleChoice = linkedSignal(() => this.toId(this.vehicleId() ?? ''));
-  protected readonly symptomId = signal<number | null>(null);
+  protected readonly vehicleChoice = linkedSignal(() => this.link().vehicleId ?? null);
+  protected readonly symptomId = signal<string | null>(null);
   protected readonly flow = injectSymptomQuestionsQuery(() => this.symptomId());
   protected readonly questions = computed(() => this.flow.data()?.questions ?? []);
   protected readonly step = signal(0);
-  protected readonly answers = signal<Record<number, AnswerValue>>({});
+  protected readonly answers = signal<Record<string, AnswerValue>>({});
   protected readonly currentQuestion = computed<Question | undefined>(
     () => this.questions()[this.step()],
   );
@@ -239,7 +239,7 @@ export class DiagnosticPage {
   protected readonly result = signal<DiagnosticResult | null>(null);
   protected readonly error = signal<string | null>(null);
 
-  protected chooseSymptom(id: number): void {
+  protected chooseSymptom(id: string): void {
     this.symptomId.set(id);
     this.step.set(0);
     this.answers.set({});
@@ -298,9 +298,8 @@ export class DiagnosticPage {
     this.symptomId.set(null);
   }
 
-  protected toId(value: string): number | null {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
+  protected toId(value: string): string | null {
+    return value || null;
   }
 
   protected toNumber(value: string): number | null {

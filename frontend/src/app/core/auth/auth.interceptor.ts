@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 
+import { rememberLinkState } from '@core/navigation/link-state';
 import { API_URL } from '@core/api/api';
 import { AuthStore } from './auth.store';
 import { SessionService } from './session.service';
@@ -43,6 +44,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       return from(session.refreshSession()).pipe(
         switchMap((refreshed) => {
           if (!refreshed) {
+            rememberLinkState(router.url, history.state);
             void router.navigate([auth.scope() === 'backoffice' ? '/admin/login' : '/login'], {
               queryParams: { redirect: router.url },
             });

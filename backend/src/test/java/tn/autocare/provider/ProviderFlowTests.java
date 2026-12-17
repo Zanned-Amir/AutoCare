@@ -43,21 +43,21 @@ class ProviderFlowTests {
 	void providerOffersServicesAndAppearsInSearchOnceApproved() throws Exception {
 		String owner = registerUser();
 		String unique = "Zzgarage" + UUID.randomUUID().toString().substring(0, 6);
-		Integer orgId = createOrganization(owner, unique, "Sousse");
+		String orgId = createOrganization(owner, unique, "Sousse");
 		String services = "/organizations/" + orgId + "/services";
-		Integer vidangeId = catalogServiceId("Vidange");
+		String vidangeId = catalogServiceId("Vidange");
 
 		String offered = call(owner,
 				post(services)
-					.content("{\"serviceId\":" + vidangeId + ",\"atHome\":true,\"indicativePrice\":\"85.500\"}"))
+					.content("{\"serviceId\":\"" + vidangeId + "\",\"atHome\":true,\"indicativePrice\":\"85.500\"}"))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.serviceName").value("Vidange"))
 			.andExpect(jsonPath("$.indicativePrice").value("85.500"))
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer providerServiceId = JsonPath.read(offered, "$.id");
-		call(owner, post(services).content("{\"serviceId\":" + vidangeId + ",\"atHome\":false}"))
+		String providerServiceId = JsonPath.read(offered, "$.id");
+		call(owner, post(services).content("{\"serviceId\":\"" + vidangeId + "\",\"atHome\":false}"))
 			.andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("PROVIDER_SERVICE_ALREADY_OFFERED"));
 
@@ -97,17 +97,17 @@ class ProviderFlowTests {
 	void onlyManagersChangeTheOffer() throws Exception {
 		String owner = registerUser();
 		String stranger = registerUser();
-		Integer orgId = createOrganization(owner, "Garage Test", "Tunis");
+		String orgId = createOrganization(owner, "Garage Test", "Tunis");
 		call(stranger,
 				post("/organizations/" + orgId + "/services")
-					.content("{\"serviceId\":" + catalogServiceId("Freinage") + ",\"atHome\":false}"))
+					.content("{\"serviceId\":\"" + catalogServiceId("Freinage") + "\",\"atHome\":false}"))
 			.andExpect(status().isForbidden());
 		call(owner, post("/organizations/" + orgId + "/services").content(
-				"{\"serviceId\":" + catalogServiceId("Freinage") + ",\"atHome\":false,\"indicativePrice\":\"-1\"}"))
+				"{\"serviceId\":\"" + catalogServiceId("Freinage") + "\",\"atHome\":false,\"indicativePrice\":\"-1\"}"))
 			.andExpect(status().isBadRequest());
 	}
 
-	private Integer createOrganization(String token, String name, String governorate) throws Exception {
+	private String createOrganization(String token, String name, String governorate) throws Exception {
 		String body = call(token,
 				post("/organizations").content("{\"name\":\"" + name
 						+ "\",\"type\":\"PROVIDER\",\"phone\":\"+216 73 000 000\",\"governorate\":\"" + governorate
@@ -119,9 +119,9 @@ class ProviderFlowTests {
 		return JsonPath.read(body, "$.organization.id");
 	}
 
-	private Integer catalogServiceId(String name) throws Exception {
+	private String catalogServiceId(String name) throws Exception {
 		String body = mvc.perform(get("/catalog/services")).andReturn().getResponse().getContentAsString();
-		List<Integer> ids = JsonPath.read(body, "$[?(@.name == '" + name + "')].id");
+		List<String> ids = JsonPath.read(body, "$[?(@.name == '" + name + "')].id");
 		return ids.getFirst();
 	}
 

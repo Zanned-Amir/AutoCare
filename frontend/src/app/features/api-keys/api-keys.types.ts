@@ -1,7 +1,7 @@
 export const ApiKeyPermissions = { MANAGE: 'apikey:manage' } as const;
 
 export interface ApiKey {
-  id: number;
+  id: string;
   keyId: string;
   displayPrefix: string;
   label: string;

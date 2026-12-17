@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { slugify } from '@shared/utils/slug';
 import { injectActiveAutoServicesQuery } from '@features/catalog/catalog.queries';
 import { Icon, Logo } from '@shared/ui';
 
@@ -29,7 +30,7 @@ import { Icon, Logo } from '@shared/ui';
                 <li>
                   <a
                     routerLink="/providers"
-                    [queryParams]="{ serviceId: service.id }"
+                    [queryParams]="{ service: slugify(service.name) }"
                     class="text-body-sm text-petrol-100 hover:text-white"
                     >{{ service.name }}</a
                   >
@@ -108,6 +109,7 @@ import { Icon, Logo } from '@shared/ui';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SiteFooter {
+  protected readonly slugify = slugify;
   protected readonly services = injectActiveAutoServicesQuery();
   protected readonly year = new Date().getFullYear();
 }

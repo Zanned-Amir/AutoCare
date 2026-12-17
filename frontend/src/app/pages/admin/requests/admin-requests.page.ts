@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { injectLinkState } from '@core/navigation/link-state';
 import { injectActiveAutoServicesQuery } from '@features/catalog/catalog.queries';
 import { RequestStatusBadge } from '@features/service-requests/components/request-status-badge';
 import { RequestTimeline } from '@features/service-requests/components/request-timeline';
@@ -339,10 +340,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminRequestsPage {
-  /** Query params, bound by withComponentInputBinding(). */
+  /** Query param, bound by withComponentInputBinding(). */
   readonly status = input<string>();
-  readonly organizationId = input<string>();
-  readonly userId = input<string>();
+  /** One garage or one client, when coming from their page. */
+  private readonly link = injectLinkState();
 
   protected readonly statuses = REQUEST_STATUSES;
   protected readonly statusLabels = requestStatusLabels;
@@ -357,11 +358,11 @@ export class AdminRequestsPage {
       ? (value as RequestStatus)
       : null;
   });
-  protected readonly organizationFilter = linkedSignal(() => toId(this.organizationId()));
-  protected readonly userFilter = linkedSignal(() => toId(this.userId()));
-  protected readonly serviceFilter = signal<number[]>([]);
+  protected readonly organizationFilter = linkedSignal(() => this.link().organizationId ?? null);
+  protected readonly userFilter = linkedSignal(() => this.link().userId ?? null);
+  protected readonly serviceFilter = signal<string[]>([]);
   private readonly services = injectActiveAutoServicesQuery();
-  protected readonly serviceOptions = computed<MultiSelectOption<number>[]>(() =>
+  protected readonly serviceOptions = computed<MultiSelectOption<string>[]>(() =>
     (this.services.data() ?? []).map((service) => ({ value: service.id, label: service.name })),
   );
   protected readonly from = signal<string | null>(null);
@@ -438,9 +439,4 @@ export class AdminRequestsPage {
   protected format(value: string): string {
     return dateFormat.format(new Date(value));
   }
-}
-
-function toId(value: string | undefined): number | null {
-  const id = Number(value);
-  return value && Number.isInteger(id) && id > 0 ? id : null;
 }

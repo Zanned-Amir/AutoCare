@@ -22,7 +22,7 @@ export class VehiclesApi {
   }
 
   /** Backoffice: the vehicles of one user. */
-  listUserVehicles(userId: number): Promise<Vehicle[]> {
+  listUserVehicles(userId: string): Promise<Vehicle[]> {
     return firstValueFrom(this.http.get<Vehicle[]>(`${API_URL}/admin/users/${userId}/vehicles`));
   }
 
@@ -30,29 +30,29 @@ export class VehiclesApi {
     return firstValueFrom(this.http.post<Vehicle>(this.baseUrl, toBody(value)));
   }
 
-  updateVehicle(id: number, value: VehicleFormValue): Promise<Vehicle> {
+  updateVehicle(id: string, value: VehicleFormValue): Promise<Vehicle> {
     return firstValueFrom(this.http.put<Vehicle>(`${this.baseUrl}/${id}`, toBody(value)));
   }
 
-  deleteVehicle(id: number): Promise<void> {
+  deleteVehicle(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
   }
 
-  getVehicle(id: number): Promise<Vehicle> {
+  getVehicle(id: string): Promise<Vehicle> {
     return firstValueFrom(this.http.get<Vehicle>(`${this.baseUrl}/${id}`));
   }
 
-  listPhotos(id: number): Promise<StoredFile[]> {
+  listPhotos(id: string): Promise<StoredFile[]> {
     return firstValueFrom(this.http.get<StoredFile[]>(`${this.baseUrl}/${id}/photos`));
   }
 
-  uploadPhoto(id: number, file: File): Promise<StoredFile> {
+  uploadPhoto(id: string, file: File): Promise<StoredFile> {
     const body = new FormData();
     body.append('file', file);
     return firstValueFrom(this.http.post<StoredFile>(`${this.baseUrl}/${id}/photos`, body));
   }
 
-  deletePhoto(id: number, fileId: number): Promise<void> {
+  deletePhoto(id: string, fileId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/photos/${fileId}`));
   }
 

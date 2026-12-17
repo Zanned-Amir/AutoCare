@@ -44,7 +44,7 @@ export class CatalogApi {
   }
 
   /** Hidden from the catalog and new requests; providers keep it and running requests go on. */
-  setAutoServiceActive(id: number, active: boolean): Promise<AutoService> {
+  setAutoServiceActive(id: string, active: boolean): Promise<AutoService> {
     return firstValueFrom(
       this.http.post<AutoService>(
         `${API_URL}/admin/catalog/services/${id}/${active ? 'reactivate' : 'deactivate'}`,
@@ -53,7 +53,7 @@ export class CatalogApi {
     );
   }
 
-  updateAutoService(id: number, value: AutoServiceFormValue): Promise<AutoService> {
+  updateAutoService(id: string, value: AutoServiceFormValue): Promise<AutoService> {
     return firstValueFrom(
       this.http.put<AutoService>(`${API_URL}/admin/catalog/services/${id}`, toBody(value)),
     );

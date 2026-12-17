@@ -1,7 +1,7 @@
 /** Mirrors the backend ProviderServiceResponse. Prices are decimal strings, null = on quote. */
 export interface ProviderService {
-  id: number;
-  serviceId: number;
+  id: string;
+  serviceId: string;
   serviceName: string;
   atHome: boolean;
   indicativePrice: string | null;
@@ -10,7 +10,7 @@ export interface ProviderService {
 
 /** Mirrors the backend ProviderSearchResult. */
 export interface ProviderSearchResult {
-  organizationId: number;
+  organizationId: string;
   name: string;
   description: string | null;
   phone: string;
@@ -32,7 +32,7 @@ export interface ProviderSearchResult {
 
 export interface ProviderSearchParams {
   q: string;
-  serviceId: number | null;
+  serviceId: string | null;
   governorate: string | null;
   atHome: boolean;
   page: number;

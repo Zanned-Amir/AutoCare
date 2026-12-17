@@ -7,10 +7,10 @@ import { AnswerValue } from './diagnostic.types';
 export const diagnosticKeys = {
   all: ['diagnostic'] as const,
   symptoms: () => [...diagnosticKeys.all, 'symptoms'] as const,
-  questions: (symptomId: number) => [...diagnosticKeys.all, 'questions', symptomId] as const,
+  questions: (symptomId: string) => [...diagnosticKeys.all, 'questions', symptomId] as const,
   mine: (page: number) => [...diagnosticKeys.all, 'mine', page] as const,
   adminSymptoms: () => [...diagnosticKeys.all, 'admin', 'symptoms'] as const,
-  flow: (symptomId: number) => [...diagnosticKeys.all, 'admin', 'flow', symptomId] as const,
+  flow: (symptomId: string) => [...diagnosticKeys.all, 'admin', 'flow', symptomId] as const,
 };
 
 export function injectSymptomsQuery() {
@@ -21,10 +21,10 @@ export function injectSymptomsQuery() {
   }));
 }
 
-export function injectSymptomQuestionsQuery(symptomId: () => number | null) {
+export function injectSymptomQuestionsQuery(symptomId: () => string | null) {
   const api = inject(DiagnosticApi);
   return injectQuery(() => ({
-    queryKey: diagnosticKeys.questions(symptomId() ?? 0),
+    queryKey: diagnosticKeys.questions(symptomId() ?? ''),
     queryFn: () => api.getSymptomQuestions(symptomId()!),
     enabled: symptomId() !== null,
   }));
@@ -43,9 +43,9 @@ export function injectRunDiagnosticMutation() {
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
     mutationFn: (v: {
-      symptomId: number;
-      vehicleId: number | null;
-      answers: Record<number, AnswerValue>;
+      symptomId: string;
+      vehicleId: string | null;
+      answers: Record<string, AnswerValue>;
     }) => api.runDiagnostic(v.symptomId, v.vehicleId, v.answers),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [...diagnosticKeys.all, 'mine'] }),
   }));
@@ -59,41 +59,41 @@ export function injectAdminSymptomsQuery() {
   }));
 }
 
-export function injectSymptomFlowQuery(symptomId: () => number | null) {
+export function injectSymptomFlowQuery(symptomId: () => string | null) {
   const api = inject(DiagnosticApi);
   return injectQuery(() => ({
-    queryKey: diagnosticKeys.flow(symptomId() ?? 0),
+    queryKey: diagnosticKeys.flow(symptomId() ?? ''),
     queryFn: () => api.getSymptomFlow(symptomId()!),
     enabled: symptomId() !== null,
   }));
 }
 
 /** Every backoffice change can alter what clients see, so the whole feature is refreshed. */
-export function injectDiagnosticAdminMutations(symptomId: () => number | null) {
+export function injectDiagnosticAdminMutations(symptomId: () => string | null) {
   const api = inject(DiagnosticApi);
   const queryClient = inject(QueryClient);
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: diagnosticKeys.all });
   return {
     saveSymptom: injectMutation(() => ({
-      mutationFn: (v: { id: number | null; body: SymptomBody }) => api.saveSymptom(v.id, v.body),
+      mutationFn: (v: { id: string | null; body: SymptomBody }) => api.saveSymptom(v.id, v.body),
       onSuccess,
     })),
     saveQuestion: injectMutation(() => ({
-      mutationFn: (v: { id: number | null; body: QuestionBody }) =>
+      mutationFn: (v: { id: string | null; body: QuestionBody }) =>
         api.saveQuestion(symptomId()!, v.id, v.body),
       onSuccess,
     })),
     deleteQuestion: injectMutation(() => ({
-      mutationFn: (id: number) => api.deleteQuestion(symptomId()!, id),
+      mutationFn: (id: string) => api.deleteQuestion(symptomId()!, id),
       onSuccess,
     })),
     saveRule: injectMutation(() => ({
-      mutationFn: (v: { id: number | null; body: RuleBody }) =>
+      mutationFn: (v: { id: string | null; body: RuleBody }) =>
         api.saveRule(symptomId()!, v.id, v.body),
       onSuccess,
     })),
     deleteRule: injectMutation(() => ({
-      mutationFn: (id: number) => api.deleteRule(symptomId()!, id),
+      mutationFn: (id: string) => api.deleteRule(symptomId()!, id),
       onSuccess,
     })),
   };

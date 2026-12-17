@@ -78,7 +78,7 @@ const toValue = (question: Question | null, position: number): QuestionValue => 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionForm {
-  readonly symptomId = input.required<number>();
+  readonly symptomId = input.required<string>();
   readonly question = input<Question | null>(null);
   readonly nextPosition = input(0);
   readonly saved = output<void>();

@@ -9,7 +9,7 @@ export interface UserSearchParams {
 
 /** Mirrors the backend AdminUserResponse. */
 export interface AdminUser {
-  id: number;
+  id: string;
   email: string;
   fullName: string;
   phone: string | null;

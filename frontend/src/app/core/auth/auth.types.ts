@@ -3,7 +3,7 @@ export type SessionScope = 'customer' | 'backoffice';
 
 /** Mirrors the backend MeResponse. */
 export interface SessionUser {
-  id: number;
+  id: string;
   email: string;
   fullName: string;
   phone: string | null;

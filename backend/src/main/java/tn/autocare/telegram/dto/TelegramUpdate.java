@@ -3,6 +3,8 @@ package tn.autocare.telegram.dto;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import tn.autocare.shared.publicid.ExternalId;
+
 /** The part of a Telegram Bot API update we use. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record TelegramUpdate(@JsonProperty("update_id") long updateId, Message message) {
@@ -12,7 +14,7 @@ public record TelegramUpdate(@JsonProperty("update_id") long updateId, Message m
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record Chat(long id) {
+	public record Chat(@ExternalId long id) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

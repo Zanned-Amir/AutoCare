@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { slugify } from '@shared/utils/slug';
 import { Badge, Button, Card } from '@shared/ui';
 import { DiagnosticResult, urgencyLabels, urgencyTones } from '../diagnostic.types';
 
@@ -35,7 +36,8 @@ import { DiagnosticResult, urgencyLabels, urgencyTones } from '../diagnostic.typ
             appButton
             variant="accent"
             routerLink="/providers"
-            [queryParams]="{ serviceId: service.id, diagnosticId: result().id }"
+            [queryParams]="{ service: slugify(service.name) }"
+            [state]="{ diagnosticId: result().id }"
             >Trouver un pro pour : {{ service.name }}</a
           >
         } @else {
@@ -43,7 +45,7 @@ import { DiagnosticResult, urgencyLabels, urgencyTones } from '../diagnostic.typ
             appButton
             variant="accent"
             routerLink="/providers"
-            [queryParams]="{ diagnosticId: result().id }"
+            [state]="{ diagnosticId: result().id }"
             >Trouver un professionnel</a
           >
         }
@@ -54,6 +56,7 @@ import { DiagnosticResult, urgencyLabels, urgencyTones } from '../diagnostic.typ
 })
 export class DiagnosticResultCard {
   readonly result = input.required<DiagnosticResult>();
+  protected readonly slugify = slugify;
   protected readonly labels = urgencyLabels;
   protected readonly tones = urgencyTones;
 }

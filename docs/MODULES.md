@@ -139,6 +139,15 @@ Each module declares its own resources as constants.
 4. The cache entry is cleared when a member's role or status changes.
 5. The role of a member must match the organization type (`PROVIDER_*` only in `PROVIDER` organizations).
 
+### Ids outside the API
+
+Database ids are sequential, so they never leave the API as they are. `shared.publicid` encrypts every `Long` named `id`, `…Id`, `…Ids` or `…By` in JSON, every key of a `Map<Long, …>`, and every `Long` in a path or a query, into a 22-character text. A plain number is refused (404). Nothing to do in a new endpoint: name the field as above.
+
+- This hides ids, it does not grant access. Every endpoint still checks the owner or the permission.
+- Ids built by hand (a push payload, a free-form map) go through `PublicIds`. An id that belongs to another service gets `@ExternalId`.
+- Kafka, Redis and the AI service keep the real ids.
+- Web: an id needed by the next page but not by its URL travels in the link state (`core/navigation/link-state.ts`), not in a query parameter.
+
 ---
 
 ## 3. Module `auth`

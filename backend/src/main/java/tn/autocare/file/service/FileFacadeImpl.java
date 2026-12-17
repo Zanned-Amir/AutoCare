@@ -65,8 +65,9 @@ class FileFacadeImpl implements FileFacade {
 					"At most " + FileTypes.maxCount(command.purpose()) + " files");
 		}
 
-		String key = "%s/%d/%s.%s".formatted(command.ownerType().name().toLowerCase(), command.ownerId(),
-				UUID.randomUUID(), type.extension());
+		// No owner id in the key: it is part of the file's public URL.
+		String key = "%s/%s.%s".formatted(command.ownerType().name().toLowerCase(), UUID.randomUUID(),
+				type.extension());
 		storage.putObject(key, content, command.sizeBytes(), type.contentType());
 		AfterCommit.onRollback(() -> deleteObjectQuietly(key));
 

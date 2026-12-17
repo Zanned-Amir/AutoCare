@@ -132,7 +132,7 @@ export class ProHistoryPage {
   });
   protected readonly inputClasses = inputClasses;
   protected readonly formatNumber = formatNumber;
-  protected readonly editing = signal<number | null>(null);
+  protected readonly editing = signal<string | null>(null);
   protected readonly result = signal('');
   protected readonly advice = signal('');
   protected readonly error = signal<string | null>(null);

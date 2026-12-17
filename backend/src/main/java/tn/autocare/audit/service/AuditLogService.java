@@ -18,6 +18,7 @@ import tn.autocare.audit.entity.AuditLog;
 import tn.autocare.audit.repository.AuditLogRepository;
 import tn.autocare.auth.api.AuthFacade;
 import tn.autocare.auth.api.UserSummary;
+import tn.autocare.shared.publicid.PublicIds;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +28,8 @@ public class AuditLogService {
 	private final AuditLogRepository auditLogRepository;
 
 	private final AuthFacade authFacade;
+
+	private final PublicIds publicIds;
 
 	@Transactional
 	public void recordAuditLog(Long actorId, String action, AuditTargetType targetType, Long targetId,
@@ -47,7 +50,8 @@ public class AuditLogService {
 		return new PageImpl<>(page.getContent()
 			.stream()
 			.map(log -> new AuditLogResponse(log.getId(), log.getActorId(), actors.get(log.getActorId()),
-					log.getAction(), log.getTargetType(), log.getTargetId(), log.getDetails(), log.getCreatedAt()))
+					log.getAction(), log.getTargetType(), log.getTargetId(), publicIds.encodeIdsIn(log.getDetails()),
+					log.getCreatedAt()))
 			.toList(), page.getPageable(), page.getTotalElements());
 	}
 

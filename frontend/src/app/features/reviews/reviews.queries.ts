@@ -10,12 +10,12 @@ import { ReviewsApi } from './reviews.api';
 
 export const reviewKeys = {
   all: ['reviews'] as const,
-  mine: (requestId: number) => [...reviewKeys.all, 'mine', requestId] as const,
-  provider: (organizationId: number) => [...reviewKeys.all, 'provider', organizationId] as const,
-  ratings: (ids: number[]) => [...reviewKeys.all, 'ratings', ids] as const,
+  mine: (requestId: string) => [...reviewKeys.all, 'mine', requestId] as const,
+  provider: (organizationId: string) => [...reviewKeys.all, 'provider', organizationId] as const,
+  ratings: (ids: string[]) => [...reviewKeys.all, 'ratings', ids] as const,
 };
 
-export function injectMyReviewQuery(requestId: () => number, enabled: () => boolean) {
+export function injectMyReviewQuery(requestId: () => string, enabled: () => boolean) {
   const api = inject(ReviewsApi);
   return injectQuery(() => ({
     queryKey: reviewKeys.mine(requestId()),
@@ -24,7 +24,7 @@ export function injectMyReviewQuery(requestId: () => number, enabled: () => bool
   }));
 }
 
-export function injectWriteReviewMutation(requestId: () => number) {
+export function injectWriteReviewMutation(requestId: () => string) {
   const api = inject(ReviewsApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
@@ -35,7 +35,7 @@ export function injectWriteReviewMutation(requestId: () => number) {
 }
 
 /** Rating summary and a page of reviews for the public profile. */
-export function injectProviderReviewsQueries(organizationId: () => number, page: () => number) {
+export function injectProviderReviewsQueries(organizationId: () => string, page: () => number) {
   const api = inject(ReviewsApi);
   return {
     rating: injectQuery(() => ({
@@ -50,7 +50,7 @@ export function injectProviderReviewsQueries(organizationId: () => number, page:
   };
 }
 
-export function injectRatingsQuery(organizationIds: () => number[]) {
+export function injectRatingsQuery(organizationIds: () => string[]) {
   const api = inject(ReviewsApi);
   return injectQuery(() => ({
     queryKey: reviewKeys.ratings(organizationIds()),
@@ -60,21 +60,21 @@ export function injectRatingsQuery(organizationIds: () => number[]) {
   }));
 }
 
-export function injectOrganizationReviewsQuery(organizationId: () => number, page: () => number) {
+export function injectOrganizationReviewsQuery(organizationId: () => string, page: () => number) {
   const api = inject(ReviewsApi);
   return injectQuery(() => ({
     queryKey: [...reviewKeys.all, 'organization', organizationId(), page()],
     queryFn: () => api.listOrganizationReviews(organizationId(), page()),
-    enabled: organizationId() > 0,
+    enabled: !!organizationId(),
     placeholderData: keepPreviousData,
   }));
 }
 
-export function injectReplyToReviewMutation(organizationId: () => number) {
+export function injectReplyToReviewMutation(organizationId: () => string) {
   const api = inject(ReviewsApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: ({ reviewId, reply }: { reviewId: number; reply: string }) =>
+    mutationFn: ({ reviewId, reply }: { reviewId: string; reply: string }) =>
       api.replyToReview(organizationId(), reviewId, reply),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: reviewKeys.all }),
   }));

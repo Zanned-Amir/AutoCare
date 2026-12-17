@@ -4,6 +4,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -25,6 +27,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import tn.autocare.shared.exception.AppException;
 import tn.autocare.shared.exception.ErrorCode;
+import tn.autocare.shared.publicid.InvalidPublicIdException;
 
 /**
  * Every error leaves the API as an RFC 9457 problem detail with a stable {@code code}
@@ -60,6 +63,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	ProblemDetail handleUnexpected(Exception ex) {
 		log.error("Unhandled exception", ex);
 		return problem(ErrorCode.INTERNAL_ERROR, "Unexpected error");
+	}
+
+	/** A guessed or altered id gets the same answer as a record that does not exist. */
+	@Override
+	protected @Nullable ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
+			HttpStatusCode status, WebRequest request) {
+		if (NestedExceptionUtils.getMostSpecificCause(ex) instanceof InvalidPublicIdException) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem(ErrorCode.RESOURCE_NOT_FOUND, "Not found"));
+		}
+		return super.handleTypeMismatch(ex, headers, status, request);
 	}
 
 	@Override

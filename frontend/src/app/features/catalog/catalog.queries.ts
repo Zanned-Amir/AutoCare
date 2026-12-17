@@ -38,7 +38,7 @@ export function injectAutoServiceActivationMutation() {
   const api = inject(CatalogApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: ({ id, active }: { id: number; active: boolean }) =>
+    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       api.setAutoServiceActive(id, active),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: catalogKeys.all }),
   }));
@@ -48,7 +48,7 @@ export function injectSaveAutoServiceMutation() {
   const api = inject(CatalogApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: ({ id, value }: { id: number | null; value: AutoServiceFormValue }) =>
+    mutationFn: ({ id, value }: { id: string | null; value: AutoServiceFormValue }) =>
       id === null ? api.createAutoService(value) : api.updateAutoService(id, value),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: catalogKeys.all }),
   }));

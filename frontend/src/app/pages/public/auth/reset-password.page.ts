@@ -1,6 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
+  OnInit,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { injectHideQuery } from '@core/navigation/link-state';
 import { NewPasswordForm } from '@features/auth/components/new-password-form';
 import { Button, Icon } from '@shared/ui';
 import { PasswordResetStore } from '@store/password-reset.store';
@@ -39,13 +48,18 @@ import { PasswordResetStore } from '@store/password-reset.store';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResetPasswordPage {
+export class ResetPasswordPage implements OnInit {
   /** ?token= from the e-mail link, bound by withComponentInputBinding(). */
   readonly token = input<string>();
+  private readonly hideToken = injectHideQuery();
   protected readonly flow = inject(PasswordResetStore);
   protected readonly codeRejected = signal(false);
   private readonly router = inject(Router);
   protected readonly hasCode = computed(() => !!this.flow.code());
+
+  ngOnInit(): void {
+    if (this.token()) this.hideToken();
+  }
 
   protected finish(): void {
     this.flow.clear();

@@ -7,7 +7,7 @@ import { AuditPermissions, AuditTargetType } from './audit.types';
 
 export const auditKeys = {
   all: ['audit'] as const,
-  target: (targetType: AuditTargetType, targetId: number, page: number) =>
+  target: (targetType: AuditTargetType, targetId: string, page: number) =>
     [...auditKeys.all, targetType, targetId, page] as const,
 };
 
@@ -16,7 +16,7 @@ export const auditKeys = {
  * few seconds later. Off for staff without audit:read.
  */
 export function injectAuditTrailQuery(
-  target: () => { type: AuditTargetType; id: number; page: number },
+  target: () => { type: AuditTargetType; id: string; page: number },
 ) {
   const api = inject(AuditApi);
   const auth = inject(AuthStore);

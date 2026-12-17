@@ -10,7 +10,7 @@ function toBody(value: MaintenanceRecordValue) {
   return {
     date: value.date,
     mileage: value.mileage,
-    serviceId: value.serviceId ? Number(value.serviceId) : null,
+    serviceId: value.serviceId ? value.serviceId : null,
     description: value.description.trim(),
     result: value.result.trim() || null,
   };
@@ -19,7 +19,7 @@ function toBody(value: MaintenanceRecordValue) {
 function toReminderBody(value: MaintenanceReminderValue) {
   return {
     title: value.title.trim(),
-    serviceId: value.serviceId ? Number(value.serviceId) : null,
+    serviceId: value.serviceId ? value.serviceId : null,
     dueDate: value.dueDate || null,
     dueMileage: value.dueMileage ? Number(value.dueMileage) : null,
     note: value.note.trim() || null,
@@ -30,13 +30,13 @@ function toReminderBody(value: MaintenanceReminderValue) {
 export class MaintenanceApi {
   private readonly http = inject(HttpClient);
 
-  listVehicleHistory(vehicleId: number): Promise<MaintenanceRecord[]> {
+  listVehicleHistory(vehicleId: string): Promise<MaintenanceRecord[]> {
     return firstValueFrom(this.http.get<MaintenanceRecord[]>(this.url(vehicleId)));
   }
 
   saveRecord(
-    vehicleId: number,
-    id: number | null,
+    vehicleId: string,
+    id: string | null,
     value: MaintenanceRecordValue,
   ): Promise<MaintenanceRecord> {
     return firstValueFrom(
@@ -46,13 +46,13 @@ export class MaintenanceApi {
     );
   }
 
-  listReminders(vehicleId: number): Promise<MaintenanceReminder[]> {
+  listReminders(vehicleId: string): Promise<MaintenanceReminder[]> {
     return firstValueFrom(this.http.get<MaintenanceReminder[]>(this.remindersUrl(vehicleId)));
   }
 
   saveReminder(
-    vehicleId: number,
-    id: number | null,
+    vehicleId: string,
+    id: string | null,
     value: MaintenanceReminderValue,
   ): Promise<MaintenanceReminder> {
     const url = this.remindersUrl(vehicleId);
@@ -63,25 +63,25 @@ export class MaintenanceApi {
     );
   }
 
-  completeReminder(vehicleId: number, id: number): Promise<MaintenanceReminder> {
+  completeReminder(vehicleId: string, id: string): Promise<MaintenanceReminder> {
     return firstValueFrom(
       this.http.post<MaintenanceReminder>(`${this.remindersUrl(vehicleId)}/${id}/done`, null),
     );
   }
 
-  deleteReminder(vehicleId: number, id: number): Promise<void> {
+  deleteReminder(vehicleId: string, id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.remindersUrl(vehicleId)}/${id}`));
   }
 
-  private remindersUrl(vehicleId: number): string {
+  private remindersUrl(vehicleId: string): string {
     return `${API_URL}/vehicles/${vehicleId}/reminders`;
   }
 
-  deleteRecord(vehicleId: number, id: number): Promise<void> {
+  deleteRecord(vehicleId: string, id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.url(vehicleId)}/${id}`));
   }
 
-  listOrganizationRecords(organizationId: number, page: number): Promise<Page<MaintenanceRecord>> {
+  listOrganizationRecords(organizationId: string, page: number): Promise<Page<MaintenanceRecord>> {
     return firstValueFrom(
       this.http.get<Page<MaintenanceRecord>>(
         `${API_URL}/organizations/${organizationId}/maintenance-records`,
@@ -93,8 +93,8 @@ export class MaintenanceApi {
   }
 
   updateReport(
-    organizationId: number,
-    recordId: number,
+    organizationId: string,
+    recordId: string,
     report: { result: string | null; recommendations: string | null },
   ): Promise<MaintenanceRecord> {
     return firstValueFrom(
@@ -105,7 +105,7 @@ export class MaintenanceApi {
     );
   }
 
-  private url(vehicleId: number): string {
+  private url(vehicleId: string): string {
     return `${API_URL}/vehicles/${vehicleId}/maintenance-records`;
   }
 }

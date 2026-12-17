@@ -7,13 +7,13 @@ import { MaintenanceRecordValue, MaintenanceReminderValue } from './maintenance.
 
 export const maintenanceKeys = {
   all: ['maintenance'] as const,
-  vehicle: (vehicleId: number) => [...maintenanceKeys.all, 'vehicle', vehicleId] as const,
-  reminders: (vehicleId: number) => [...maintenanceKeys.all, 'reminders', vehicleId] as const,
-  organization: (organizationId: number, page: number) =>
+  vehicle: (vehicleId: string) => [...maintenanceKeys.all, 'vehicle', vehicleId] as const,
+  reminders: (vehicleId: string) => [...maintenanceKeys.all, 'reminders', vehicleId] as const,
+  organization: (organizationId: string, page: number) =>
     [...maintenanceKeys.all, 'organization', organizationId, page] as const,
 };
 
-export function injectVehicleHistoryQuery(vehicleId: () => number) {
+export function injectVehicleHistoryQuery(vehicleId: () => string) {
   const api = inject(MaintenanceApi);
   return injectQuery(() => ({
     queryKey: maintenanceKeys.vehicle(vehicleId()),
@@ -21,7 +21,7 @@ export function injectVehicleHistoryQuery(vehicleId: () => number) {
   }));
 }
 
-export function injectRemindersQuery(vehicleId: () => number) {
+export function injectRemindersQuery(vehicleId: () => string) {
   const api = inject(MaintenanceApi);
   return injectQuery(() => ({
     queryKey: maintenanceKeys.reminders(vehicleId()),
@@ -29,29 +29,29 @@ export function injectRemindersQuery(vehicleId: () => number) {
   }));
 }
 
-export function injectReminderMutations(vehicleId: () => number) {
+export function injectReminderMutations(vehicleId: () => string) {
   const api = inject(MaintenanceApi);
   const queryClient = inject(QueryClient);
   const onSuccess = () =>
     queryClient.invalidateQueries({ queryKey: maintenanceKeys.reminders(vehicleId()) });
   return {
     save: injectMutation(() => ({
-      mutationFn: ({ id, value }: { id: number | null; value: MaintenanceReminderValue }) =>
+      mutationFn: ({ id, value }: { id: string | null; value: MaintenanceReminderValue }) =>
         api.saveReminder(vehicleId(), id, value),
       onSuccess,
     })),
     complete: injectMutation(() => ({
-      mutationFn: (id: number) => api.completeReminder(vehicleId(), id),
+      mutationFn: (id: string) => api.completeReminder(vehicleId(), id),
       onSuccess,
     })),
     remove: injectMutation(() => ({
-      mutationFn: (id: number) => api.deleteReminder(vehicleId(), id),
+      mutationFn: (id: string) => api.deleteReminder(vehicleId(), id),
       onSuccess,
     })),
   };
 }
 
-export function injectOrganizationRecordsQuery(organizationId: () => number, page: () => number) {
+export function injectOrganizationRecordsQuery(organizationId: () => string, page: () => number) {
   const api = inject(MaintenanceApi);
   return injectQuery(() => ({
     queryKey: maintenanceKeys.organization(organizationId(), page()),
@@ -60,7 +60,7 @@ export function injectOrganizationRecordsQuery(organizationId: () => number, pag
 }
 
 /** A manual entry may raise the vehicle mileage, so the vehicle is refreshed too. */
-export function injectMaintenanceMutations(vehicleId: () => number) {
+export function injectMaintenanceMutations(vehicleId: () => string) {
   const api = inject(MaintenanceApi);
   const queryClient = inject(QueryClient);
   const onSuccess = () => {
@@ -69,22 +69,22 @@ export function injectMaintenanceMutations(vehicleId: () => number) {
   };
   return {
     save: injectMutation(() => ({
-      mutationFn: ({ id, value }: { id: number | null; value: MaintenanceRecordValue }) =>
+      mutationFn: ({ id, value }: { id: string | null; value: MaintenanceRecordValue }) =>
         api.saveRecord(vehicleId(), id, value),
       onSuccess,
     })),
     remove: injectMutation(() => ({
-      mutationFn: (id: number) => api.deleteRecord(vehicleId(), id),
+      mutationFn: (id: string) => api.deleteRecord(vehicleId(), id),
       onSuccess,
     })),
   };
 }
 
-export function injectUpdateReportMutation(organizationId: () => number) {
+export function injectUpdateReportMutation(organizationId: () => string) {
   const api = inject(MaintenanceApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: (v: { recordId: number; result: string | null; recommendations: string | null }) =>
+    mutationFn: (v: { recordId: string; result: string | null; recommendations: string | null }) =>
       api.updateReport(organizationId(), v.recordId, {
         result: v.result,
         recommendations: v.recommendations,

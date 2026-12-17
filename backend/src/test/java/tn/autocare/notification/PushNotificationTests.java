@@ -35,6 +35,7 @@ import tn.autocare.notification.repository.PushDeviceRepository;
 import tn.autocare.notification.service.ExpoPushClient;
 import tn.autocare.notification.service.NotificationDraft;
 import tn.autocare.notification.service.NotificationService;
+import tn.autocare.shared.publicid.PublicIds;
 
 /** Phones register an Expo push token and get each new notification in their language. */
 @SpringBootTest
@@ -42,6 +43,9 @@ import tn.autocare.notification.service.NotificationService;
 @Import(TestcontainersConfiguration.class)
 @TestPropertySource(properties = "autocare.push.enabled=true")
 class PushNotificationTests {
+
+	@Autowired
+	PublicIds publicIds;
 
 	@Autowired
 	MockMvc mvc;
@@ -120,7 +124,7 @@ class PushNotificationTests {
 	}
 
 	private Long userId(String token) throws Exception {
-		return ((Integer) JsonPath.read(body(call(token, get("/me"))), "$.id")).longValue();
+		return publicIds.decode(JsonPath.read(body(call(token, get("/me"))), "$.id"));
 	}
 
 	private ResultActions call(String token, MockHttpServletRequestBuilder request) throws Exception {

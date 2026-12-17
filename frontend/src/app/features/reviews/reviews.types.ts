@@ -1,7 +1,7 @@
 /** Mirrors the backend ReviewResponse; `authorName` is "Sami B.". */
 export interface Review {
-  id: number;
-  serviceRequestId: number;
+  id: string;
+  serviceRequestId: string;
   rating: number;
   comment: string | null;
   authorName: string;

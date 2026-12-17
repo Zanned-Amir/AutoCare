@@ -86,7 +86,7 @@ const toFormValue = (service: ProviderService | null): ProviderServiceFormValue 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProviderServiceForm {
-  readonly organizationId = input.required<number>();
+  readonly organizationId = input.required<string>();
   readonly service = input<ProviderService | null>(null);
   /** Catalog services not offered yet (only used when adding). */
   readonly availableServices = input<AutoService[]>([]);

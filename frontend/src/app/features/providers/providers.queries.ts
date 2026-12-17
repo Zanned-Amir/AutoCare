@@ -13,14 +13,14 @@ import { ProviderSearchParams } from './providers.types';
 export const providerKeys = {
   all: ['providers'] as const,
   search: (params: ProviderSearchParams) => [...providerKeys.all, 'search', params] as const,
-  profile: (organizationId: number) => [...providerKeys.all, 'profile', organizationId] as const,
-  offer: (organizationId: number) => [...providerKeys.all, 'offer', organizationId] as const,
-  adminOffer: (organizationId: number) =>
+  profile: (organizationId: string) => [...providerKeys.all, 'profile', organizationId] as const,
+  offer: (organizationId: string) => [...providerKeys.all, 'offer', organizationId] as const,
+  adminOffer: (organizationId: string) =>
     [...providerKeys.all, 'admin', 'offer', organizationId] as const,
   providerCounts: () => [...providerKeys.all, 'admin', 'counts'] as const,
 };
 
-export function injectAdminOrganizationServicesQuery(organizationId: () => number) {
+export function injectAdminOrganizationServicesQuery(organizationId: () => string) {
   const api = inject(ProvidersApi);
   return injectQuery(() => ({
     queryKey: providerKeys.adminOffer(organizationId()),
@@ -46,16 +46,20 @@ export function injectGovernorateLocationsQuery() {
   }));
 }
 
-export function injectProviderSearchQuery(params: () => ProviderSearchParams) {
+export function injectProviderSearchQuery(
+  params: () => ProviderSearchParams,
+  enabled: () => boolean = () => true,
+) {
   const api = inject(ProvidersApi);
   return injectQuery(() => ({
     queryKey: providerKeys.search(params()),
+    enabled: enabled(),
     queryFn: () => api.searchProviders(params()),
     placeholderData: keepPreviousData,
   }));
 }
 
-export function injectProviderProfileQuery(organizationId: () => number) {
+export function injectProviderProfileQuery(organizationId: () => string) {
   const api = inject(ProvidersApi);
   return injectQuery(() => ({
     queryKey: providerKeys.profile(organizationId()),
@@ -64,7 +68,7 @@ export function injectProviderProfileQuery(organizationId: () => number) {
   }));
 }
 
-export function injectProviderServicesQuery(organizationId: () => number, enabled: () => boolean) {
+export function injectProviderServicesQuery(organizationId: () => string, enabled: () => boolean) {
   const api = inject(ProvidersApi);
   return injectQuery(() => ({
     queryKey: providerKeys.offer(organizationId()),
@@ -73,21 +77,21 @@ export function injectProviderServicesQuery(organizationId: () => number, enable
   }));
 }
 
-export function injectProviderServiceMutations(organizationId: () => number) {
+export function injectProviderServiceMutations(organizationId: () => string) {
   const api = inject(ProvidersApi);
   const queryClient = inject(QueryClient);
   // The offer also changes public search results and the profile page.
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: providerKeys.all });
   return {
     save: injectMutation(() => ({
-      mutationFn: ({ id, value }: { id: number | null; value: ProviderServiceFormValue }) =>
+      mutationFn: ({ id, value }: { id: string | null; value: ProviderServiceFormValue }) =>
         id === null
           ? api.offerProviderService(organizationId(), value)
           : api.updateProviderService(organizationId(), id, value),
       onSuccess,
     })),
     remove: injectMutation(() => ({
-      mutationFn: (id: number) => api.removeProviderService(organizationId(), id),
+      mutationFn: (id: string) => api.removeProviderService(organizationId(), id),
       onSuccess,
     })),
   };

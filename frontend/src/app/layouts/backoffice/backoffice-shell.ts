@@ -29,7 +29,7 @@ export interface ShellNavItem {
 }
 
 export interface ShellSwitchOption {
-  id: number;
+  id: string;
   label: string;
 }
 
@@ -64,7 +64,7 @@ const fold = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').t
               <select
                 id="shell-switch"
                 class="h-11 w-full appearance-none rounded-xl border border-white/15 bg-white/10 pr-9 pl-3 text-body-sm font-semibold text-white outline-none focus:border-white/40"
-                (change)="switched.emit(+$any($event.target).value)"
+                (change)="switched.emit($any($event.target).value)"
               >
                 @for (option of switchOptions(); track option.id) {
                   <option
@@ -415,12 +415,12 @@ export class BackofficeShell {
   readonly contextLabel = input('');
   readonly contextSub = input<string | null>(null);
   readonly switchOptions = input<ShellSwitchOption[]>([]);
-  readonly switchValue = input<number | null>(null);
+  readonly switchValue = input<string | null>(null);
   readonly userName = input('');
   readonly userEmail = input('');
   readonly userRole = input('');
   readonly searchPlaceholder = input('Rechercher dans l’admin…');
-  readonly switched = output<number>();
+  readonly switched = output<string>();
   readonly signOut = output<void>();
 
   protected readonly ui = inject(UiStore);

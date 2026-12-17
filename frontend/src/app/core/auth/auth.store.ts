@@ -11,7 +11,7 @@ interface AuthState {
   user: SessionUser | null;
   /** Permissions of the active organization membership (provider workspace). */
   organizationPermissions: string[];
-  activeOrganizationId: number | null;
+  activeOrganizationId: string | null;
 }
 
 const initialState: AuthState = {
@@ -37,7 +37,7 @@ export const AuthStore = signalStore(
     updateUser(user: SessionUser): void {
       patchState(store, { user });
     },
-    setActiveOrganization(organizationId: number, organizationPermissions: string[]): void {
+    setActiveOrganization(organizationId: string, organizationPermissions: string[]): void {
       patchState(store, { activeOrganizationId: organizationId, organizationPermissions });
     },
     clearSession(): void {

@@ -43,21 +43,21 @@ export class ServiceRequestsApi {
     return firstValueFrom(this.http.get<ServiceRequestStats>(`${this.admin}/stats`));
   }
 
-  historyAdmin(id: number): Promise<StatusChange[]> {
+  historyAdmin(id: string): Promise<StatusChange[]> {
     return firstValueFrom(this.http.get<StatusChange[]>(`${this.admin}/${id}/history`));
   }
 
   createRequest(
-    organizationId: number,
-    diagnosticId: number | null,
+    organizationId: string,
+    diagnosticId: string | null,
     value: ServiceRequestValue,
   ): Promise<ServiceRequest> {
     return firstValueFrom(
       this.http.post<ServiceRequest>(this.mine, {
         organizationId,
         diagnosticId,
-        vehicleId: Number(value.vehicleId),
-        serviceId: Number(value.serviceId),
+        vehicleId: value.vehicleId,
+        serviceId: value.serviceId,
         locationType: value.locationType,
         location: value.locationType === 'HOME' ? value.location.trim() : null,
         desiredDate: value.desiredDate,
@@ -71,14 +71,14 @@ export class ServiceRequestsApi {
       this.http.get<Page<ServiceRequest>>(this.mine, { params: params(status, page) }),
     );
   }
-  getMine(id: number): Promise<ServiceRequest> {
+  getMine(id: string): Promise<ServiceRequest> {
     return firstValueFrom(this.http.get<ServiceRequest>(`${this.mine}/${id}`));
   }
-  historyMine(id: number): Promise<StatusChange[]> {
+  historyMine(id: string): Promise<StatusChange[]> {
     return firstValueFrom(this.http.get<StatusChange[]>(`${this.mine}/${id}/history`));
   }
   /** Free and full times of a provider on a day (public). */
-  listSlots(organizationId: number, date: string): Promise<Slot[]> {
+  listSlots(organizationId: string, date: string): Promise<Slot[]> {
     return firstValueFrom(
       this.http.get<Slot[]>(`${API_URL}/providers/${organizationId}/slots`, {
         params: new HttpParams().set('date', date),
@@ -86,15 +86,15 @@ export class ServiceRequestsApi {
     );
   }
 
-  acceptQuote(id: number): Promise<ServiceRequest> {
+  acceptQuote(id: string): Promise<ServiceRequest> {
     return firstValueFrom(this.http.post<ServiceRequest>(`${this.mine}/${id}/quote/accept`, null));
   }
 
-  declineQuote(id: number): Promise<ServiceRequest> {
+  declineQuote(id: string): Promise<ServiceRequest> {
     return firstValueFrom(this.http.post<ServiceRequest>(`${this.mine}/${id}/quote/decline`, null));
   }
 
-  cancel(id: number, reason: string): Promise<ServiceRequest> {
+  cancel(id: string, reason: string): Promise<ServiceRequest> {
     return firstValueFrom(
       this.http.post<ServiceRequest>(`${this.mine}/${id}/cancel`, {
         reason: reason.trim() || null,
@@ -103,17 +103,17 @@ export class ServiceRequestsApi {
   }
 
   /** The chat of a request: the client's side when `organizationId` is null. */
-  listMessages(organizationId: number | null, id: number): Promise<RequestMessage[]> {
+  listMessages(organizationId: string | null, id: string): Promise<RequestMessage[]> {
     return firstValueFrom(this.http.get<RequestMessage[]>(this.messagesUrl(organizationId, id)));
   }
 
-  postMessage(organizationId: number | null, id: number, body: string): Promise<RequestMessage> {
+  postMessage(organizationId: string | null, id: string, body: string): Promise<RequestMessage> {
     return firstValueFrom(
       this.http.post<RequestMessage>(this.messagesUrl(organizationId, id), { body }),
     );
   }
 
-  private messagesUrl(organizationId: number | null, id: number): string {
+  private messagesUrl(organizationId: string | null, id: string): string {
     return organizationId === null
       ? `${this.mine}/${id}/messages`
       : `${this.org(organizationId)}/${id}/messages`;
@@ -121,7 +121,7 @@ export class ServiceRequestsApi {
 
   // Provider
   listForOrganization(
-    organizationId: number,
+    organizationId: string,
     status: RequestStatus | null,
     page: number,
   ): Promise<Page<ServiceRequest>> {
@@ -131,27 +131,27 @@ export class ServiceRequestsApi {
       }),
     );
   }
-  insightsForOrganization(organizationId: number, weeks: number): Promise<OrganizationInsights> {
+  insightsForOrganization(organizationId: string, weeks: number): Promise<OrganizationInsights> {
     return firstValueFrom(
       this.http.get<OrganizationInsights>(`${this.org(organizationId)}/insights`, {
         params: new HttpParams().set('weeks', weeks),
       }),
     );
   }
-  countForOrganization(organizationId: number): Promise<Record<RequestStatus, number>> {
+  countForOrganization(organizationId: string): Promise<Record<RequestStatus, number>> {
     return firstValueFrom(
       this.http.get<Record<RequestStatus, number>>(`${this.org(organizationId)}/counts`),
     );
   }
-  act(organizationId: number, id: number, action: 'confirm' | 'start'): Promise<ServiceRequest> {
+  act(organizationId: string, id: string, action: 'confirm' | 'start'): Promise<ServiceRequest> {
     return firstValueFrom(
       this.http.post<ServiceRequest>(`${this.org(organizationId)}/${id}/${action}`, null),
     );
   }
   /** `amount` is a decimal string such as "120.500". */
   sendQuote(
-    organizationId: number,
-    id: number,
+    organizationId: string,
+    id: string,
     amount: string,
     note: string,
   ): Promise<ServiceRequest> {
@@ -163,26 +163,26 @@ export class ServiceRequestsApi {
     );
   }
 
-  reject(organizationId: number, id: number, reason: string): Promise<ServiceRequest> {
+  reject(organizationId: string, id: string, reason: string): Promise<ServiceRequest> {
     return firstValueFrom(
       this.http.post<ServiceRequest>(`${this.org(organizationId)}/${id}/reject`, { reason }),
     );
   }
-  complete(organizationId: number, id: number, report: CompleteReport): Promise<ServiceRequest> {
+  complete(organizationId: string, id: string, report: CompleteReport): Promise<ServiceRequest> {
     return firstValueFrom(
       this.http.post<ServiceRequest>(`${this.org(organizationId)}/${id}/complete`, report),
     );
   }
 
   /** Requests whose desired day is between the two dates (yyyy-MM-dd, at most 62 days). */
-  calendar(organizationId: number, from: string, to: string): Promise<ServiceRequest[]> {
+  calendar(organizationId: string, from: string, to: string): Promise<ServiceRequest[]> {
     const params = new HttpParams().set('from', from).set('to', to);
     return firstValueFrom(
       this.http.get<ServiceRequest[]>(`${this.org(organizationId)}/calendar`, { params }),
     );
   }
 
-  private org(organizationId: number): string {
+  private org(organizationId: string): string {
     return `${API_URL}/organizations/${organizationId}/service-requests`;
   }
 }

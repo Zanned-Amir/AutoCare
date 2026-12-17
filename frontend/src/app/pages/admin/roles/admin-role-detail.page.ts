@@ -315,7 +315,7 @@ export class AdminRoleDetailPage {
   private readonly router = inject(Router);
   protected readonly inputClasses = inputClasses;
   protected readonly creating = computed(() => !this.roleId() || this.roleId() === 'new');
-  private readonly id = computed(() => (this.creating() ? null : Number(this.roleId())));
+  private readonly id = computed(() => (this.creating() ? null : (this.roleId() ?? null)));
   protected readonly role = injectRoleQuery(() => this.id());
   protected readonly roles = injectRolesQuery();
   protected readonly mutations = injectRoleMutations();
@@ -434,7 +434,7 @@ export class AdminRoleDetailPage {
       );
   }
 
-  protected remove(replacementRoleId: number | null): void {
+  protected remove(replacementRoleId: string | null): void {
     const role = this.deleting();
     if (!role) return;
     this.deleteError.set(null);

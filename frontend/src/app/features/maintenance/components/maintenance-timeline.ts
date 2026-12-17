@@ -101,7 +101,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'long' });
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaintenanceTimeline {
-  readonly vehicleId = input.required<number>();
+  readonly vehicleId = input.required<string>();
   readonly currentMileage = input(0);
 
   protected readonly history = injectVehicleHistoryQuery(() => this.vehicleId());
