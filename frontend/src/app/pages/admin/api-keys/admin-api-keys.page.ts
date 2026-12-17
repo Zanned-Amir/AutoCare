@@ -20,6 +20,13 @@ import {
   Select,
   SelectOption,
   RowMenu,
+  BulkBar,
+  BulkNotice,
+  BulkRunner,
+  CheckAll,
+  CheckRow,
+  injectSelection,
+  plural,
 } from '@shared/ui';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 
@@ -27,6 +34,10 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 @Component({
   selector: 'app-admin-api-keys-page',
   imports: [
+    BulkBar,
+    BulkNotice,
+    CheckAll,
+    CheckRow,
     RowMenu,
     Select,
     SelectOption,
@@ -140,6 +151,7 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
           {{ message }}
         </p>
       }
+      <app-bulk-notice [runner]="bulk" />
 
       <app-card class="overflow-hidden p-0">
         @if (apiKeys.isPending()) {
@@ -148,6 +160,7 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
           <table class="ac-table">
             <thead>
               <tr>
+                <th class="ac-cell-check"><input [appCheckAll]="selection" /></th>
                 <th>Partenaire</th>
                 <th>Permissions</th>
                 <th>Limite</th>
@@ -158,7 +171,10 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
             </thead>
             <tbody>
               @for (k of apiKeys.data()?.content ?? []; track k.id) {
-                <tr>
+                <tr [class.is-selected]="selection.has(k)">
+                  <td class="ac-cell-check">
+                    <input [appCheckRow]="selection" [row]="k" [label]="k.label" />
+                  </td>
                   <td>
                     <p class="text-label text-foreground">{{ k.label }}</p>
                     <p class="text-plate text-caption text-foreground-muted">
@@ -202,7 +218,7 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
                 </tr>
                 @if (usageFor() === k.id) {
                   <tr>
-                    <td colspan="6" class="ac-cell-wide text-caption">
+                    <td colspan="7" class="ac-cell-wide text-caption">
                       @for (u of usage.data() ?? []; track u.day) {
                         <p>{{ u.day }} : {{ u.requests }} requêtes, {{ u.rejected }} refusées</p>
                       } @empty {
@@ -223,6 +239,36 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
           />
         }
       </app-card>
+      <app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
+        @if (toEnable().length) {
+          <button
+            type="button"
+            class="ac-bulk-button"
+            [disabled]="bulk.busy()"
+            (click)="bulkStatus('ACTIVE')"
+          >
+            Activer ({{ toEnable().length }})
+          </button>
+        }
+        @if (toDisable().length) {
+          <button
+            type="button"
+            class="ac-bulk-button"
+            [disabled]="bulk.busy()"
+            (click)="bulkStatus('DISABLED')"
+          >
+            Désactiver ({{ toDisable().length }})
+          </button>
+        }
+        <button
+          type="button"
+          class="ac-bulk-button danger"
+          [disabled]="bulk.busy()"
+          (click)="startBulkRevoke()"
+        >
+          Révoquer ({{ selection.count() }})
+        </button>
+      </app-bulk-bar>
     </div>
 
     <app-confirm-dialog
@@ -238,17 +284,25 @@ import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
     />
 
     <app-confirm-dialog
-      [open]="revoking() !== null"
+      [open]="revoking() !== null || bulkRevoking()"
       tone="danger"
       icon="lock"
-      [title]="'Révoquer la clé de ' + (revoking()?.label ?? '') + ' ?'"
-      description="Le partenaire perd l’accès tout de suite. Une clé révoquée ne peut pas être réactivée."
+      [title]="
+        bulkRevoking()
+          ? 'Révoquer ' + plural(selection.count(), 'clé') + ' ?'
+          : 'Révoquer la clé de ' + (revoking()?.label ?? '') + ' ?'
+      "
+      [description]="
+        bulkRevoking()
+          ? 'Ces partenaires perdent l’accès tout de suite. Une clé révoquée ne peut pas être réactivée.'
+          : 'Le partenaire perd l’accès tout de suite. Une clé révoquée ne peut pas être réactivée.'
+      "
       confirmLabel="Révoquer"
-      [busy]="mutations.revoke.isPending()"
+      [busy]="mutations.revoke.isPending() || bulk.busy()"
       [confirmDisabled]="!revokeReason().trim()"
       [error]="dialogError()"
       (confirmed)="confirmRevoke()"
-      (cancelled)="revoking.set(null)"
+      (cancelled)="revoking.set(null); bulkRevoking.set(false)"
     >
       <label class="mt-4 flex flex-col gap-1.5 text-left">
         <span class="text-label text-foreground">Raison</span>
@@ -286,6 +340,39 @@ export class AdminApiKeysPage {
   protected readonly rotating = signal<ApiKey | null>(null);
   protected readonly revoking = signal<ApiKey | null>(null);
   protected readonly revokeReason = signal('');
+  /** Revoked keys are final: they cannot be ticked. */
+  protected readonly selection = injectSelection(
+    () => this.apiKeys.data()?.content,
+    (k: ApiKey) => k.id,
+    (k) => k.status !== 'REVOKED',
+  );
+  protected readonly toEnable = computed(() =>
+    this.selection.items().filter((k) => k.status === 'DISABLED'),
+  );
+  protected readonly toDisable = computed(() =>
+    this.selection.items().filter((k) => k.status === 'ACTIVE'),
+  );
+  protected readonly bulk = new BulkRunner();
+  protected readonly bulkRevoking = signal(false);
+  protected readonly plural = plural;
+
+  protected bulkStatus(status: 'ACTIVE' | 'DISABLED'): void {
+    void this.bulk.run(
+      this.selection,
+      status === 'ACTIVE' ? this.toEnable() : this.toDisable(),
+      (k) => this.mutations.setStatus.mutateAsync({ id: k.id, status }),
+      (n) =>
+        status === 'ACTIVE'
+          ? plural(n, 'clé activée', 'clés activées')
+          : plural(n, 'clé désactivée', 'clés désactivées'),
+    );
+  }
+
+  protected startBulkRevoke(): void {
+    this.dialogError.set(null);
+    this.revokeReason.set('');
+    this.bulkRevoking.set(true);
+  }
   protected readonly canCreate = computed(
     () =>
       this.label().trim().length > 0 &&
@@ -348,6 +435,18 @@ export class AdminApiKeysPage {
   }
 
   protected confirmRevoke(): void {
+    if (this.bulkRevoking()) {
+      const reason = this.revokeReason().trim();
+      void this.bulk
+        .run(
+          this.selection,
+          this.selection.items(),
+          (k) => this.mutations.revoke.mutateAsync({ id: k.id, reason }),
+          (n) => plural(n, 'clé révoquée', 'clés révoquées'),
+        )
+        .then(() => this.bulkRevoking.set(false));
+      return;
+    }
     const k = this.revoking();
     if (!k) return;
     this.mutations.revoke.mutate(
