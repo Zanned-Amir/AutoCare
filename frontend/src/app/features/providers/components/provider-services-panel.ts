@@ -3,7 +3,21 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { problemMessage } from '@core/api/api';
 import { AuthStore } from '@core/auth/auth.store';
 import { injectActiveAutoServicesQuery } from '@features/catalog/catalog.queries';
-import { Badge, Button, Card, Spinner, RowMenu } from '@shared/ui';
+import {
+  Badge,
+  BulkBar,
+  BulkNotice,
+  BulkRunner,
+  Button,
+  Card,
+  CheckAll,
+  CheckRow,
+  ConfirmDialog,
+  Spinner,
+  RowMenu,
+  injectSelection,
+  plural,
+} from '@shared/ui';
 import { formatMoney } from '@shared/utils/money';
 import { ProviderPermissions } from '../providers.permissions';
 import { injectProviderServiceMutations, injectProviderServicesQuery } from '../providers.queries';
@@ -13,8 +27,32 @@ import { ProviderServiceForm } from './provider-service-form';
 /** Workspace tab: the services this provider offers, with indicative prices. */
 @Component({
   selector: 'app-provider-services-panel',
-  imports: [RowMenu, Badge, Button, Card, ProviderServiceForm, Spinner],
+  imports: [
+    BulkBar,
+    BulkNotice,
+    CheckAll,
+    CheckRow,
+    ConfirmDialog,
+    RowMenu,
+    Badge,
+    Button,
+    Card,
+    ProviderServiceForm,
+    Spinner,
+  ],
   template: `
+    <app-bulk-notice [runner]="bulk" />
+    <app-confirm-dialog
+      [open]="bulkRemoving()"
+      tone="danger"
+      icon="trash"
+      [title]="'Retirer ' + plural(selection.count(), 'service') + ' ?'"
+      description="Ils ne seront plus proposés aux clients dans la recherche. Vous pourrez les ajouter à nouveau."
+      confirmLabel="Retirer"
+      [busy]="bulk.busy()"
+      (confirmed)="bulkRemove()"
+      (cancelled)="bulkRemoving.set(false)"
+    />
     <app-card class="p-0">
       <div
         class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-4"
@@ -64,6 +102,9 @@ import { ProviderServiceForm } from './provider-service-form';
           <table class="ac-table">
             <thead>
               <tr>
+                @if (canManage()) {
+                  <th class="ac-cell-check"><input [appCheckAll]="selection" /></th>
+                }
                 <th>Service</th>
                 <th>Lieu</th>
                 <th class="ac-cell-end">Prix indicatif</th>
@@ -72,9 +113,9 @@ import { ProviderServiceForm } from './provider-service-form';
             </thead>
             <tbody>
               @for (service of offer.data(); track service.id) {
-                <tr>
+                <tr [class.is-selected]="selection.has(service)">
                   @if (editingId() === service.id) {
-                    <td colspan="4" class="ac-cell-wide">
+                    <td [attr.colspan]="canManage() ? 5 : 4" class="ac-cell-wide">
                       <app-provider-service-form
                         [organizationId]="organizationId()"
                         [service]="service"
@@ -83,6 +124,15 @@ import { ProviderServiceForm } from './provider-service-form';
                       />
                     </td>
                   } @else {
+                    @if (canManage()) {
+                      <td class="ac-cell-check">
+                        <input
+                          [appCheckRow]="selection"
+                          [row]="service"
+                          [label]="service.serviceName"
+                        />
+                      </td>
+                    }
                     <td class="text-label text-foreground">{{ service.serviceName }}</td>
                     <td>
                       @if (service.atHome) {
@@ -144,6 +194,16 @@ import { ProviderServiceForm } from './provider-service-form';
         }
       }
     </app-card>
+    <app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
+      <button
+        type="button"
+        class="ac-bulk-button danger"
+        [disabled]="bulk.busy()"
+        (click)="bulkRemoving.set(true)"
+      >
+        Retirer ({{ selection.count() }})
+      </button>
+    </app-bulk-bar>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -174,6 +234,24 @@ export class ProviderServicesPanel {
   });
   protected readonly confirmRemoveId = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
+  protected readonly selection = injectSelection(
+    () => this.offer.data(),
+    (service: ProviderService) => service.id,
+  );
+  protected readonly bulk = new BulkRunner();
+  protected readonly bulkRemoving = signal(false);
+  protected readonly plural = plural;
+
+  protected bulkRemove(): void {
+    void this.bulk
+      .run(
+        this.selection,
+        this.selection.items(),
+        (service) => this.mutations.remove.mutateAsync(service.id),
+        (n) => plural(n, 'service retiré', 'services retirés'),
+      )
+      .then(() => this.bulkRemoving.set(false));
+  }
 
   protected remove(service: ProviderService): void {
     this.confirmRemoveId.set(null);

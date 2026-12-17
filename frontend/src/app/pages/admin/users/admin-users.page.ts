@@ -37,6 +37,13 @@ import {
   Avatar,
   Pager,
   RowMenu,
+  BulkBar,
+  CheckAll,
+  CheckRow,
+  BulkNotice,
+  BulkRunner,
+  injectSelection,
+  plural,
 } from '@shared/ui';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 
@@ -71,6 +78,10 @@ const SORT_OPTIONS = [
 @Component({
   selector: 'app-admin-users-page',
   imports: [
+    BulkBar,
+    BulkNotice,
+    CheckAll,
+    CheckRow,
     RowMenu,
     Pager,
     Avatar,
@@ -126,6 +137,18 @@ const SORT_OPTIONS = [
         (confirmed)="confirmSuspend()"
         (cancelled)="closeSuspend()"
       />
+      <app-confirm-dialog
+        [open]="bulkSuspending()"
+        tone="danger"
+        icon="lock"
+        [title]="'Suspendre ' + plural(toSuspend().length, 'compte') + ' ?'"
+        description="Ces personnes ne pourront plus se connecter et leurs sessions seront fermées. Vous pourrez les réactiver."
+        confirmLabel="Suspendre"
+        [busy]="bulk.busy()"
+        (confirmed)="bulkSuspend()"
+        (cancelled)="bulkSuspending.set(false)"
+      />
+      <app-bulk-notice [runner]="bulk" />
       @if (createdEmail(); as email) {
         <p class="mb-4 rounded-2xl bg-success-subtle px-4 py-3 text-body-sm text-success">
           Compte créé : l’invitation est partie à {{ email }}.
@@ -159,6 +182,9 @@ const SORT_OPTIONS = [
             <table class="ac-table">
               <thead>
                 <tr>
+                  @if (canManage()) {
+                    <th class="ac-cell-check"><input [appCheckAll]="selection" /></th>
+                  }
                   <th>Utilisateur</th>
                   <th>Téléphone</th>
                   <th>Rôles</th>
@@ -169,7 +195,12 @@ const SORT_OPTIONS = [
               </thead>
               <tbody>
                 @for (user of page.content; track user.id) {
-                  <tr>
+                  <tr [class.is-selected]="selection.has(user)">
+                    @if (canManage()) {
+                      <td class="ac-cell-check">
+                        <input [appCheckRow]="selection" [row]="user" [label]="user.fullName" />
+                      </td>
+                    }
                     <td>
                       <div class="flex items-center gap-3">
                         <app-avatar [name]="user.fullName" />
@@ -246,6 +277,28 @@ const SORT_OPTIONS = [
           <app-pager [page]="page.page" (go)="pageIndex.set($event)" />
         }
       </app-card>
+      <app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
+        @if (toSuspend().length) {
+          <button
+            type="button"
+            class="ac-bulk-button danger"
+            [disabled]="bulk.busy()"
+            (click)="bulkSuspending.set(true)"
+          >
+            Suspendre ({{ toSuspend().length }})
+          </button>
+        }
+        @if (toReactivate().length) {
+          <button
+            type="button"
+            class="ac-bulk-button"
+            [disabled]="bulk.busy()"
+            (click)="bulkReactivate()"
+          >
+            Réactiver ({{ toReactivate().length }})
+          </button>
+        }
+      </app-bulk-bar>
     </div>
 
     <app-assign-roles-dialog
@@ -309,6 +362,37 @@ export class AdminUsersPage {
       page: 0,
     });
   protected readonly mutations = injectUserMutations();
+  /** Your own account cannot be ticked: suspending it would lock you out. */
+  protected readonly selection = injectSelection(
+    () => this.users.data()?.content,
+    (user: AdminUser) => user.id,
+    (user) => user.id !== this.auth.user()?.id,
+  );
+  protected readonly toSuspend = computed(() => this.selection.items().filter((u) => u.active));
+  protected readonly toReactivate = computed(() => this.selection.items().filter((u) => !u.active));
+  protected readonly bulkSuspending = signal(false);
+  protected readonly bulk = new BulkRunner();
+  protected readonly plural = plural;
+
+  protected bulkSuspend(): void {
+    void this.bulk
+      .run(
+        this.selection,
+        this.toSuspend(),
+        (user) => this.mutations.suspend.mutateAsync(user.id),
+        (n) => plural(n, 'compte suspendu', 'comptes suspendus'),
+      )
+      .then(() => this.bulkSuspending.set(false));
+  }
+
+  protected bulkReactivate(): void {
+    void this.bulk.run(
+      this.selection,
+      this.toReactivate(),
+      (user) => this.mutations.unsuspend.mutateAsync(user.id),
+      (n) => plural(n, 'compte réactivé', 'comptes réactivés'),
+    );
+  }
   protected readonly creating = signal(false);
   protected readonly createdEmail = signal<string | null>(null);
 

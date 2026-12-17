@@ -29,6 +29,13 @@ import {
   SelectOption,
   Avatar,
   RowMenu,
+  BulkBar,
+  BulkNotice,
+  BulkRunner,
+  CheckAll,
+  CheckRow,
+  injectSelection,
+  plural,
 } from '@shared/ui';
 import {
   injectAdminOrganizationMembersQuery,
@@ -54,6 +61,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 @Component({
   selector: 'app-members-panel',
   imports: [
+    BulkBar,
+    BulkNotice,
+    CheckAll,
+    CheckRow,
     RowMenu,
     Avatar,
     Select,
@@ -68,6 +79,18 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
     Spinner,
   ],
   template: `
+    <app-bulk-notice [runner]="bulk" />
+    <app-confirm-dialog
+      [open]="bulkRemoving()"
+      tone="danger"
+      icon="users"
+      [title]="'Retirer ' + plural(selection.count(), 'membre') + ' ?'"
+      description="Ces personnes perdent l’accès à l’espace de l’entreprise. Vous pourrez les ajouter à nouveau."
+      confirmLabel="Retirer"
+      [busy]="bulk.busy()"
+      (confirmed)="bulkRemove()"
+      (cancelled)="bulkRemoving.set(false)"
+    />
     <app-card class="p-0">
       <div
         class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-4"
@@ -221,10 +244,28 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
       } @else if (members().isError()) {
         <p class="p-4 text-body-sm text-error">Impossible de charger l'équipe.</p>
       } @else {
+        @if (canManage() && (members().data()?.length ?? 0) > 1) {
+          <label
+            class="flex items-center gap-3 border-b border-border-subtle bg-background-subtle px-5 py-2.5 text-caption font-semibold tracking-wide text-foreground-secondary uppercase"
+          >
+            <input [appCheckAll]="selection" />
+            {{ plural(members().data()?.length ?? 0, 'membre') }}
+          </label>
+        }
         <ul class="divide-y divide-border-subtle">
           @for (member of members().data(); track member.id) {
-            <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <li
+              class="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+              [class.bg-primary/7]="selection.has(member)"
+            >
               <div class="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
+                @if (canManage()) {
+                  <input
+                    [appCheckRow]="selection"
+                    [row]="member"
+                    [label]="member.fullName ?? member.email"
+                  />
+                }
                 <app-avatar [name]="member.fullName ?? member.email" />
                 <div class="min-w-0">
                   <p class="text-label text-foreground">
@@ -319,6 +360,36 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
         </div>
       }
     </app-card>
+    <app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
+      @if (toSuspend().length) {
+        <button
+          type="button"
+          class="ac-bulk-button"
+          [disabled]="bulk.busy()"
+          (click)="bulkStatus('SUSPENDED')"
+        >
+          Suspendre ({{ toSuspend().length }})
+        </button>
+      }
+      @if (toReactivate().length) {
+        <button
+          type="button"
+          class="ac-bulk-button"
+          [disabled]="bulk.busy()"
+          (click)="bulkStatus('ACTIVE')"
+        >
+          Réactiver ({{ toReactivate().length }})
+        </button>
+      }
+      <button
+        type="button"
+        class="ac-bulk-button danger"
+        [disabled]="bulk.busy()"
+        (click)="bulkRemoving.set(true)"
+      >
+        Retirer ({{ selection.count() }})
+      </button>
+    </app-bulk-bar>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -379,6 +450,46 @@ export class MembersPanel {
       this.inviteForm().valid() &&
       !this.invitationMutations.invite.isPending(),
   );
+
+  /** Neither you nor the owner can be ticked: that would lock the garage out of its own space. */
+  protected readonly selection = injectSelection(
+    () => this.members().data(),
+    (member: Member) => member.id,
+    (member) =>
+      member.userId !== this.auth.user()?.id && member.userId !== this.organization().ownerId,
+  );
+  protected readonly toSuspend = computed(() =>
+    this.selection.items().filter((m) => m.status === 'ACTIVE'),
+  );
+  protected readonly toReactivate = computed(() =>
+    this.selection.items().filter((m) => m.status === 'SUSPENDED'),
+  );
+  protected readonly bulk = new BulkRunner();
+  protected readonly bulkRemoving = signal(false);
+  protected readonly plural = plural;
+
+  protected bulkStatus(status: 'ACTIVE' | 'SUSPENDED'): void {
+    void this.bulk.run(
+      this.selection,
+      status === 'ACTIVE' ? this.toReactivate() : this.toSuspend(),
+      (member) => this.mutations.changeStatus.mutateAsync({ memberId: member.id, status }),
+      (n) =>
+        status === 'ACTIVE'
+          ? plural(n, 'membre réactivé', 'membres réactivés')
+          : plural(n, 'membre suspendu', 'membres suspendus'),
+    );
+  }
+
+  protected bulkRemove(): void {
+    void this.bulk
+      .run(
+        this.selection,
+        this.selection.items(),
+        (member) => this.mutations.remove.mutateAsync(member.id),
+        (n) => plural(n, 'membre retiré', 'membres retirés'),
+      )
+      .then(() => this.bulkRemoving.set(false));
+  }
 
   protected readonly adding = signal(false);
   protected readonly removing = signal<Member | null>(null);
