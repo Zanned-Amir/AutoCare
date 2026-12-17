@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.jayway.jsonpath.JsonPath;
@@ -41,6 +42,9 @@ class DemoDataTests {
 	@Autowired
 	List<ApplicationRunner> runners;
 
+	@Autowired
+	JdbcTemplate jdbc;
+
 	@Test
 	void demoBusinessesArePublicWithTheirServices() throws Exception {
 		await().atMost(Duration.ofSeconds(15))
@@ -59,6 +63,23 @@ class DemoDataTests {
 		}
 		mvc.perform(post("/auth/c/login").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"admin@demo.autocare.tn\",\"password\":\"Demo@123456\",\"scope\":\"backoffice\"}"))
+			.andExpect(status().isOk());
+	}
+
+	/**
+	 * A restart puts the configured password back on demo accounts whose password
+	 * changed.
+	 */
+	@Test
+	void aRestartSetsTheDemoPasswordAgain() throws Exception {
+		jdbc.update("update auth.users set password_hash = 'x' where email = 'cliente@demo.autocare.tn'");
+		for (ApplicationRunner runner : runners) {
+			if (runner.getClass().getSimpleName().startsWith("DemoAccounts")) {
+				runner.run(new DefaultApplicationArguments());
+			}
+		}
+		mvc.perform(post("/auth/c/login").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"cliente@demo.autocare.tn\",\"password\":\"Demo@123456\"}"))
 			.andExpect(status().isOk());
 	}
 

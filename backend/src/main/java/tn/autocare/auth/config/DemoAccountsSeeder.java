@@ -23,7 +23,8 @@ import tn.autocare.shared.i18n.SupportedLocales;
 
 /**
  * Demo accounts (admin, clients, business owners), verified and ready to sign in. Runs
- * before the organization seeder; existing accounts are left as they are.
+ * before the organization seeder. Accounts that already exist get the configured password
+ * again, so changing AUTOCARE_DEMO_PASSWORD and restarting sets the new one everywhere.
  */
 @Slf4j
 @Component
@@ -51,7 +52,9 @@ class DemoAccountsSeeder implements ApplicationRunner {
 	}
 
 	private void createAccount(DemoAccount account, String hash, boolean admin) {
-		if (userRepository.existsByEmailIgnoreCase(account.email())) {
+		User existing = userRepository.findByEmailIgnoreCase(account.email()).orElse(null);
+		if (existing != null) {
+			existing.changePassword(hash);
 			return;
 		}
 		User user = User.register(account.email(), hash, account.fullName(), account.phone(), SupportedLocales.FRENCH);
