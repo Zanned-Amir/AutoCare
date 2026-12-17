@@ -63,16 +63,16 @@ class AdminBackofficeFlowTests {
 			.longValue();
 
 		Account owner = register("Garage Supervisé");
-		Integer orgId = createProvider(owner.token());
-		Integer vidange = catalogServiceId("Vidange");
+		String orgId = createProvider(owner.token());
+		String vidange = catalogServiceId("Vidange");
 		call(owner.token(), post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":false}")).andExpect(status().isCreated());
 		call(owner.token(), put("/organizations/" + orgId + "/schedule").content(EVERY_DAY)).andExpect(status().isOk());
 		Account client = register("Client Supervisé");
-		Integer vehicle = createVehicle(client.token());
-		Integer requestId = JsonPath.read(body(call(client.token(),
-				post("/service-requests").content("{\"organizationId\":" + orgId + ",\"serviceId\":" + vidange
-						+ ",\"vehicleId\":" + vehicle + ",\"desiredDate\":\"" + TOMORROW
+		String vehicle = createVehicle(client.token());
+		String requestId = JsonPath.read(body(call(client.token(),
+				post("/service-requests").content("{\"organizationId\":\"" + orgId + "\",\"serviceId\":\"" + vidange
+						+ "\",\"vehicleId\":\"" + vehicle + "\",\"desiredDate\":\"" + TOMORROW
 						+ "\",\"desiredTime\":\"10:00\",\"locationType\":\"AT_PROVIDER\"}"))
 			.andExpect(status().isCreated())), "$.id");
 
@@ -86,7 +86,7 @@ class AdminBackofficeFlowTests {
 			.andExpect(jsonPath("$.page.totalElements").value(0));
 		call(admin, get("/admin/service-requests?userId=" + client.id() + "&to=" + TOMORROW))
 			.andExpect(jsonPath("$.page.totalElements").value(1));
-		Integer freinage = catalogServiceId("Freinage");
+		String freinage = catalogServiceId("Freinage");
 		call(admin, get("/admin/service-requests?userId=" + client.id() + "&serviceIds=" + freinage))
 			.andExpect(jsonPath("$.page.totalElements").value(0));
 		call(admin, get("/admin/service-requests?userId=" + client.id() + "&serviceIds=" + freinage + "," + vidange))
@@ -120,12 +120,12 @@ class AdminBackofficeFlowTests {
 		String admin = admin();
 		Account owner = register("Propriétaire");
 		Account technician = register("Technicien");
-		Integer orgId = createProvider(owner.token());
+		String orgId = createProvider(owner.token());
 		String members = "/admin/organizations/" + orgId + "/members";
 
 		call(owner.token(), post(members).content(member(technician.email(), "PROVIDER_TECHNICIAN")))
 			.andExpect(status().isForbidden());
-		Integer memberId = JsonPath
+		String memberId = JsonPath
 			.read(body(call(admin, post(members).content(member(technician.email(), "PROVIDER_TECHNICIAN")))
 				.andExpect(status().isCreated())), "$.id");
 		call(admin, put(members + "/" + memberId + "/role").content("{\"roleKey\":\"PROVIDER_MANAGER\"}"))
@@ -137,7 +137,7 @@ class AdminBackofficeFlowTests {
 		call(admin, delete(members + "/" + memberId)).andExpect(status().isNoContent());
 
 		String ownerMembers = body(call(admin, get(members)));
-		Integer ownerMemberId = JsonPath.read(ownerMembers, "$[0].id");
+		String ownerMemberId = JsonPath.read(ownerMembers, "$[0].id");
 		call(admin, delete(members + "/" + ownerMemberId)).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("LAST_MEMBER_MANAGER"));
 		call(admin, post("/admin/organizations/" + orgId + "/suspend")).andExpect(status().isOk());
@@ -166,9 +166,9 @@ class AdminBackofficeFlowTests {
 			.andExpect(status().isOk());
 
 		// A seeded service, put back at the end: other tests count the catalog.
-		Integer serviceId = catalogServiceId("Climatisation");
+		String serviceId = catalogServiceId("Climatisation");
 		call(admin, get("/catalog/services"))
-			.andExpect(jsonPath("$[?(@.id == " + serviceId + ")].icon").value("snowflake"));
+			.andExpect(jsonPath("$[?(@.id == '" + serviceId + "')].icon").value("snowflake"));
 		String update = "{\"name\":\"Climatisation\",\"description\":\"Air conditioning recharge and repair\","
 				+ "\"active\":true,\"icon\":\"%s\"}";
 		call(admin, put("/admin/catalog/services/" + serviceId).content(update.formatted("Not An Icon!")))
@@ -179,14 +179,14 @@ class AdminBackofficeFlowTests {
 			.andExpect(jsonPath("$.icon").value("snowflake"));
 		int offeredBefore = providerCount(admin, serviceId);
 		Account owner = register("Garage Clim");
-		Integer orgId = createProvider(owner.token());
+		String orgId = createProvider(owner.token());
 		call(owner.token(), post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + serviceId + ",\"atHome\":true}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + serviceId + "\",\"atHome\":true}")).andExpect(status().isCreated());
 		assertThat(providerCount(admin, serviceId)).isEqualTo(offeredBefore + 1);
 
 		call(admin, post("/admin/catalog/services/" + serviceId + "/deactivate"))
 			.andExpect(jsonPath("$.active").value(false));
-		List<Integer> active = JsonPath.read(body(mvc.perform(get("/catalog/services"))), "$[*].id");
+		List<String> active = JsonPath.read(body(mvc.perform(get("/catalog/services"))), "$[*].id");
 		assertThat(active).doesNotContain(serviceId);
 		call(admin, post("/admin/catalog/services/" + serviceId + "/reactivate"))
 			.andExpect(jsonPath("$.active").value(true));
@@ -236,10 +236,10 @@ class AdminBackofficeFlowTests {
 			.andExpect(jsonPath("$.page.totalElements").value(0));
 	}
 
-	private record Account(Integer id, String email, String token) {
+	private record Account(String id, String email, String token) {
 	}
 
-	private int providerCount(String admin, Integer serviceId) throws Exception {
+	private int providerCount(String admin, String serviceId) throws Exception {
 		Map<String, Object> counts = JsonPath.read(body(call(admin, get("/admin/catalog/services/provider-counts"))),
 				"$");
 		Object count = counts.get(String.valueOf(serviceId));
@@ -250,23 +250,23 @@ class AdminBackofficeFlowTests {
 		return "{\"email\":\"" + email + "\",\"roleKey\":\"" + roleKey + "\"}";
 	}
 
-	private Integer createProvider(String owner) throws Exception {
+	private String createProvider(String owner) throws Exception {
 		String org = body(call(owner, post("/organizations").content("{\"name\":\"Garage "
 				+ UUID.randomUUID().toString().substring(0, 6)
 				+ "\",\"type\":\"PROVIDER\",\"phone\":\"71000000\",\"governorate\":\"Tunis\",\"city\":\"La Marsa\"}")));
-		Integer orgId = JsonPath.read(org, "$.organization.id");
+		String orgId = JsonPath.read(org, "$.organization.id");
 		call(admin(), post("/admin/organizations/" + orgId + "/approve")).andExpect(status().isOk());
 		return orgId;
 	}
 
-	private Integer createVehicle(String token) throws Exception {
+	private String createVehicle(String token) throws Exception {
 		return JsonPath.read(body(call(token, post("/vehicles").content(
 				"{\"brand\":\"Peugeot\",\"model\":\"208\",\"year\":2021,\"fuelType\":\"ESSENCE\",\"mileage\":80000}"))),
 				"$.id");
 	}
 
-	private Integer catalogServiceId(String name) throws Exception {
-		List<Integer> ids = JsonPath.read(body(mvc.perform(get("/catalog/services"))),
+	private String catalogServiceId(String name) throws Exception {
+		List<String> ids = JsonPath.read(body(mvc.perform(get("/catalog/services"))),
 				"$[?(@.name == '" + name + "')].id");
 		return ids.getFirst();
 	}

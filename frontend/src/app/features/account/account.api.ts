@@ -50,7 +50,7 @@ export class AccountApi {
     return firstValueFrom(this.http.get<UserSession[]>(`${this.baseUrl}/sessions`));
   }
 
-  revokeSession(id: number): Promise<void> {
+  revokeSession(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/sessions/${id}`));
   }
 

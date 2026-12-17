@@ -14,7 +14,7 @@ export interface Ticket {
   status: TicketStatus;
   priority: TicketPriority;
   category: TicketCategory;
-  organizationId: number | null;
+  organizationId: string | null;
   referenceType: string | null;
   referenceId: string | null;
   createdAt: string;
@@ -25,10 +25,10 @@ export interface Ticket {
 
 export interface AgentTicket extends Ticket {
   channel: string;
-  customerId: number;
+  customerId: string;
   customerName: string | null;
   customerEmail: string | null;
-  assigneeId: number | null;
+  assigneeId: string | null;
   assigneeName: string | null;
   escalationLevel: number;
   firstResponseDueAt: string | null;
@@ -40,7 +40,7 @@ export interface AgentTicket extends Ticket {
 }
 
 export interface TicketMessage {
-  id: number;
+  id: string;
   authorType: 'CUSTOMER' | 'AGENT' | 'SYSTEM';
   authorName: string | null;
   body: string;
@@ -50,7 +50,7 @@ export interface TicketMessage {
 
 export interface TicketEvent {
   type: string;
-  actorId: number | null;
+  actorId: string | null;
   data: Record<string, unknown>;
   createdAt: string;
 }

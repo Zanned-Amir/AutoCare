@@ -1,8 +1,8 @@
 /** Mirrors the backend StoredFileDto. `url` is signed and expires after a few minutes. */
 export interface StoredFile {
-  id: number;
+  id: string;
   ownerType: string;
-  ownerId: number;
+  ownerId: string;
   purpose: 'AVATAR' | 'LOGO' | 'PHOTO' | 'DOCUMENT';
   originalName: string;
   contentType: string;

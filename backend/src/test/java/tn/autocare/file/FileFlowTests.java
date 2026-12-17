@@ -67,7 +67,7 @@ class FileFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer fileId = JsonPath.read(body, "$.id");
+		String fileId = JsonPath.read(body, "$.id");
 
 		// The signed URL serves the bytes straight from MinIO.
 		String url = JsonPath.read(body, "$.url");
@@ -129,7 +129,7 @@ class FileFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer orgId = JsonPath.read(org, "$.organization.id");
+		String orgId = JsonPath.read(org, "$.organization.id");
 		mvc.perform(multipart("/organizations/" + orgId + "/documents")
 			.file(new MockMultipartFile("file", "patente.pdf", "application/pdf", "%PDF-1.7 patente".getBytes()))
 			.header("Authorization", owner)).andExpect(status().isCreated());
@@ -155,7 +155,7 @@ class FileFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer orgId = JsonPath.read(org, "$.organization.id");
+		String orgId = JsonPath.read(org, "$.organization.id");
 		mvc.perform(multipart("/organizations/" + orgId + "/photos").file(image("atelier.png", PNG))
 			.header("Authorization", owner)).andExpect(status().isCreated());
 		mvc.perform(multipart("/organizations/" + orgId + "/photos").file(image("atelier.png", PNG))
@@ -169,13 +169,13 @@ class FileFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer photoId = JsonPath.read(added, "$.id");
+		String photoId = JsonPath.read(added, "$.id");
 		mvc.perform(multipart(HttpMethod.PUT, "/admin/organizations/" + orgId + "/logo").file(image("logo.png", PNG))
 			.header("Authorization", admin)).andExpect(status().isOk());
 		mvc.perform(multipart("/admin/organizations/" + orgId + "/documents")
 			.file(new MockMultipartFile("file", "rne.pdf", "application/pdf", "%PDF-1.7 rne".getBytes()))
 			.header("Authorization", admin)).andExpect(status().isCreated());
-		Integer firstId = JsonPath
+		String firstId = JsonPath
 			.read(mvc.perform(get("/organizations/" + orgId + "/photos").header("Authorization", owner))
 				.andExpect(jsonPath("$.length()").value(2))
 				.andReturn()
@@ -183,18 +183,18 @@ class FileFlowTests {
 				.getContentAsString(), "$[0].id");
 		mvc.perform(put("/organizations/" + orgId + "/photos/order").header("Authorization", owner)
 			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"fileIds\":[" + photoId + "]}")).andExpect(jsonPath("$.code").value("FILE_ORDER_INVALID"));
+			.content("{\"fileIds\":[\"" + photoId + "\"]}")).andExpect(jsonPath("$.code").value("FILE_ORDER_INVALID"));
 		mvc.perform(put("/admin/organizations/" + orgId + "/photos/order").header("Authorization", admin)
 			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"fileIds\":[" + photoId + "," + firstId + "]}")).andExpect(status().isOk());
+			.content("{\"fileIds\":[\"" + photoId + "\",\"" + firstId + "\"]}")).andExpect(status().isOk());
 		mvc.perform(get("/organizations/" + orgId + "/photos").header("Authorization", owner))
 			.andExpect(jsonPath("$[0].id").value(photoId));
 		// Search only lists providers that offer at least one service.
-		Integer serviceId = JsonPath
+		String serviceId = JsonPath
 			.read(mvc.perform(get("/catalog/services")).andReturn().getResponse().getContentAsString(), "$[0].id");
 		mvc.perform(post("/organizations/" + orgId + "/services").header("Authorization", owner)
 			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"serviceId\":" + serviceId + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + serviceId + "\",\"atHome\":false}")).andExpect(status().isCreated());
 
 		mvc.perform(post("/admin/organizations/" + orgId + "/approve").header("Authorization", admin))
 			.andExpect(status().isOk());
@@ -232,7 +232,7 @@ class FileFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		return String.valueOf((Integer) JsonPath.read(body, "$.id"));
+		return String.valueOf((String) JsonPath.read(body, "$.id"));
 	}
 
 	private String register() throws Exception {

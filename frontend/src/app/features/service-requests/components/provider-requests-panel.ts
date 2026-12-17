@@ -334,7 +334,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full' });
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProviderRequestsPanel {
-  readonly organizationId = input.required<number>();
+  readonly organizationId = input.required<string>();
 
   protected readonly auth = inject(AuthStore);
   protected readonly permissions = ServiceRequestPermissions;
@@ -352,7 +352,7 @@ export class ProviderRequestsPanel {
     () => this.page(),
   );
   protected readonly mutations = injectProviderRequestMutations(() => this.organizationId());
-  protected readonly acting = signal<{ id: number; kind: 'reject' | 'complete' } | null>(null);
+  protected readonly acting = signal<{ id: string; kind: 'reject' | 'complete' } | null>(null);
   protected readonly reason = signal('');
   protected readonly mileage = signal('');
   protected readonly result = signal('');

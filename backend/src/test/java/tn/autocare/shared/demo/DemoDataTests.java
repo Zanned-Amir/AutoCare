@@ -122,7 +122,7 @@ class DemoDataTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer organizationId = JsonPath.read(mine, "$[0].organization.id");
+		String organizationId = JsonPath.read(mine, "$[0].organization.id");
 		mvc.perform(get("/organizations/{id}/service-requests/counts", organizationId).header("Authorization", garage))
 			.andExpect(jsonPath("$.PENDING").value(3))
 			.andExpect(jsonPath("$.CONFIRMED").value(1))

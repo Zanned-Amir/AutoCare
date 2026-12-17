@@ -130,7 +130,7 @@ export class AdminRolesPage {
     this.type.set(values['type'] ?? null);
   }
 
-  protected remove(replacementRoleId: number | null): void {
+  protected remove(replacementRoleId: string | null): void {
     const role = this.deleting();
     if (!role) return;
     this.deleteError.set(null);

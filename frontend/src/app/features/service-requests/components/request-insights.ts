@@ -149,7 +149,7 @@ const PAD_BOTTOM = 24;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequestInsights {
-  readonly organizationId = input.required<number>();
+  readonly organizationId = input.required<string>();
 
   protected readonly width = WIDTH;
   protected readonly height = HEIGHT;

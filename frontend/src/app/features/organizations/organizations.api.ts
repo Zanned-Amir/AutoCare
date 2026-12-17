@@ -43,35 +43,35 @@ export class OrganizationsApi {
   private readonly baseUrl = `${API_URL}/organizations`;
 
   /** Files through the member's workspace, or through /admin for staff (any organization). */
-  private filesUrl(organizationId: number, admin: boolean): string {
+  private filesUrl(organizationId: string, admin: boolean): string {
     return admin
       ? `${API_URL}/admin/organizations/${organizationId}`
       : `${this.baseUrl}/${organizationId}`;
   }
 
-  getLogo(organizationId: number, admin = false): Promise<StoredFile | null> {
+  getLogo(organizationId: string, admin = false): Promise<StoredFile | null> {
     return firstValueFrom(
       this.http.get<StoredFile | null>(`${this.filesUrl(organizationId, admin)}/logo`),
     );
   }
 
-  uploadLogo(organizationId: number, file: File, admin = false): Promise<StoredFile> {
+  uploadLogo(organizationId: string, file: File, admin = false): Promise<StoredFile> {
     return firstValueFrom(
       this.http.put<StoredFile>(`${this.filesUrl(organizationId, admin)}/logo`, toFormData(file)),
     );
   }
 
-  deleteLogo(organizationId: number, admin = false): Promise<void> {
+  deleteLogo(organizationId: string, admin = false): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.filesUrl(organizationId, admin)}/logo`));
   }
 
-  listPhotos(organizationId: number, admin = false): Promise<StoredFile[]> {
+  listPhotos(organizationId: string, admin = false): Promise<StoredFile[]> {
     return firstValueFrom(
       this.http.get<StoredFile[]>(`${this.filesUrl(organizationId, admin)}/photos`),
     );
   }
 
-  uploadPhoto(organizationId: number, file: File, admin = false): Promise<StoredFile> {
+  uploadPhoto(organizationId: string, file: File, admin = false): Promise<StoredFile> {
     return firstValueFrom(
       this.http.post<StoredFile>(
         `${this.filesUrl(organizationId, admin)}/photos`,
@@ -81,7 +81,7 @@ export class OrganizationsApi {
   }
 
   /** Every photo id in the new order; the first one is the cover. */
-  reorderPhotos(organizationId: number, fileIds: number[], admin = false): Promise<StoredFile[]> {
+  reorderPhotos(organizationId: string, fileIds: string[], admin = false): Promise<StoredFile[]> {
     return firstValueFrom(
       this.http.put<StoredFile[]>(`${this.filesUrl(organizationId, admin)}/photos/order`, {
         fileIds,
@@ -89,19 +89,19 @@ export class OrganizationsApi {
     );
   }
 
-  deletePhoto(organizationId: number, fileId: number, admin = false): Promise<void> {
+  deletePhoto(organizationId: string, fileId: string, admin = false): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${this.filesUrl(organizationId, admin)}/photos/${fileId}`),
     );
   }
 
-  listDocuments(organizationId: number, admin = false): Promise<StoredFile[]> {
+  listDocuments(organizationId: string, admin = false): Promise<StoredFile[]> {
     return firstValueFrom(
       this.http.get<StoredFile[]>(`${this.filesUrl(organizationId, admin)}/documents`),
     );
   }
 
-  uploadDocument(organizationId: number, file: File, admin = false): Promise<StoredFile> {
+  uploadDocument(organizationId: string, file: File, admin = false): Promise<StoredFile> {
     return firstValueFrom(
       this.http.post<StoredFile>(
         `${this.filesUrl(organizationId, admin)}/documents`,
@@ -110,13 +110,13 @@ export class OrganizationsApi {
     );
   }
 
-  deleteDocument(organizationId: number, fileId: number, admin = false): Promise<void> {
+  deleteDocument(organizationId: string, fileId: string, admin = false): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${this.filesUrl(organizationId, admin)}/documents/${fileId}`),
     );
   }
 
-  listDocumentsForReview(organizationId: number): Promise<StoredFile[]> {
+  listDocumentsForReview(organizationId: string): Promise<StoredFile[]> {
     return firstValueFrom(
       this.http.get<StoredFile[]>(`${API_URL}/admin/organizations/${organizationId}/documents`),
     );
@@ -134,49 +134,49 @@ export class OrganizationsApi {
     return firstValueFrom(this.http.post<MyOrganization>(this.baseUrl, toBody(value)));
   }
 
-  updateOrganization(id: number, value: OrganizationFormValue): Promise<Organization> {
+  updateOrganization(id: string, value: OrganizationFormValue): Promise<Organization> {
     // The type is chosen at creation and cannot change; the backend ignores it on update.
     return firstValueFrom(this.http.put<Organization>(`${this.baseUrl}/${id}`, toBody(value)));
   }
 
-  updateOrganizationSchedule(id: number, value: BookingScheduleValue): Promise<Organization> {
+  updateOrganizationSchedule(id: string, value: BookingScheduleValue): Promise<Organization> {
     return firstValueFrom(this.http.put<Organization>(`${this.baseUrl}/${id}/schedule`, value));
   }
 
   /** The team through /admin/organizations (any organization) or the member's own workspace. */
-  private membersUrl(organizationId: number, admin: boolean): string {
+  private membersUrl(organizationId: string, admin: boolean): string {
     return admin
       ? `${API_URL}/admin/organizations/${organizationId}/members`
       : `${this.baseUrl}/${organizationId}/members`;
   }
 
-  listUserMemberships(userId: number): Promise<UserMembership[]> {
+  listUserMemberships(userId: string): Promise<UserMembership[]> {
     return firstValueFrom(
       this.http.get<UserMembership[]>(`${API_URL}/admin/users/${userId}/organizations`),
     );
   }
 
-  listMembers(organizationId: number): Promise<Member[]> {
+  listMembers(organizationId: string): Promise<Member[]> {
     return firstValueFrom(this.http.get<Member[]>(`${this.baseUrl}/${organizationId}/members`));
   }
 
-  addMember(organizationId: number, value: AddMemberValue, admin = false): Promise<Member> {
+  addMember(organizationId: string, value: AddMemberValue, admin = false): Promise<Member> {
     return firstValueFrom(this.http.post<Member>(this.membersUrl(organizationId, admin), value));
   }
 
-  listInvitations(organizationId: number): Promise<Invitation[]> {
+  listInvitations(organizationId: string): Promise<Invitation[]> {
     return firstValueFrom(
       this.http.get<Invitation[]>(`${this.baseUrl}/${organizationId}/invitations`),
     );
   }
 
-  inviteMember(organizationId: number, value: AddMemberValue): Promise<Invitation> {
+  inviteMember(organizationId: string, value: AddMemberValue): Promise<Invitation> {
     return firstValueFrom(
       this.http.post<Invitation>(`${this.baseUrl}/${organizationId}/invitations`, value),
     );
   }
 
-  revokeInvitation(organizationId: number, invitationId: number): Promise<void> {
+  revokeInvitation(organizationId: string, invitationId: string): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${this.baseUrl}/${organizationId}/invitations/${invitationId}`),
     );
@@ -196,8 +196,8 @@ export class OrganizationsApi {
   }
 
   changeMemberRole(
-    organizationId: number,
-    memberId: number,
+    organizationId: string,
+    memberId: string,
     roleKey: MemberRoleKey,
     admin = false,
   ): Promise<Member> {
@@ -209,8 +209,8 @@ export class OrganizationsApi {
   }
 
   changeMemberStatus(
-    organizationId: number,
-    memberId: number,
+    organizationId: string,
+    memberId: string,
     status: MemberStatus,
     admin = false,
   ): Promise<Member> {
@@ -221,7 +221,7 @@ export class OrganizationsApi {
     );
   }
 
-  removeMember(organizationId: number, memberId: number, admin = false): Promise<void> {
+  removeMember(organizationId: string, memberId: string, admin = false): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${this.membersUrl(organizationId, admin)}/${memberId}`),
     );
@@ -246,7 +246,7 @@ export class OrganizationsApi {
     );
   }
 
-  approveOrganization(id: number): Promise<Organization> {
+  approveOrganization(id: string): Promise<Organization> {
     return firstValueFrom(
       this.http.post<Organization>(`${API_URL}/admin/organizations/${id}/approve`, null),
     );
@@ -267,21 +267,21 @@ export class OrganizationsApi {
     );
   }
 
-  adminUpdateOrganization(id: number, value: OrganizationFormValue): Promise<Organization> {
+  adminUpdateOrganization(id: string, value: OrganizationFormValue): Promise<Organization> {
     return firstValueFrom(
       this.http.put<Organization>(`${API_URL}/admin/organizations/${id}`, value),
     );
   }
 
-  adminGetOrganization(id: number): Promise<Organization> {
+  adminGetOrganization(id: string): Promise<Organization> {
     return firstValueFrom(this.http.get<Organization>(`${API_URL}/admin/organizations/${id}`));
   }
 
-  adminListMembers(id: number): Promise<Member[]> {
+  adminListMembers(id: string): Promise<Member[]> {
     return firstValueFrom(this.http.get<Member[]>(`${API_URL}/admin/organizations/${id}/members`));
   }
 
-  suspendOrganization(id: number): Promise<Organization> {
+  suspendOrganization(id: string): Promise<Organization> {
     return firstValueFrom(
       this.http.post<Organization>(`${API_URL}/admin/organizations/${id}/suspend`, null),
     );

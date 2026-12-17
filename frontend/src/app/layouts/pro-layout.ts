@@ -109,10 +109,10 @@ export class ProLayout {
   private readonly logout = injectLogoutMutation();
 
   constructor() {
-    effect(() => this.context.organizationId.set(Number(this.organizationId())));
+    effect(() => this.context.organizationId.set(this.organizationId()));
   }
 
-  protected switchTo(id: number): void {
+  protected switchTo(id: string): void {
     void this.router.navigate(['/pro', id]);
   }
 

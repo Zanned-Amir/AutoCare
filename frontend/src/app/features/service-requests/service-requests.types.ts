@@ -19,7 +19,7 @@ export type LocationType = 'HOME' | 'AT_PROVIDER';
  * e-mail, and its vehicle is free text (brand only, plus the plate).
  */
 export interface ServiceRequest {
-  id: number;
+  id: string;
   walkIn: boolean;
   status: RequestStatus;
   desiredDate: string;
@@ -30,18 +30,18 @@ export interface ServiceRequest {
   note: string | null;
   rejectionReason: string | null;
   cancellationReason: string | null;
-  service: { id: number; name: string | null };
-  organization: { id: number; name: string; governorate: string; city: string } | null;
+  service: { id: string; name: string | null };
+  organization: { id: string; name: string; governorate: string; city: string } | null;
   vehicle: RequestVehicle | null;
   customer: {
-    id: number | null;
+    id: string | null;
     fullName: string;
     phone: string | null;
     email: string | null;
   } | null;
   /** The team member doing the job; only sent to the garage. */
-  assignee?: { id: number; fullName: string | null } | null;
-  diagnostic: { id: number; possibleCause: string | null } | null;
+  assignee?: { id: string; fullName: string | null } | null;
+  diagnostic: { id: string; possibleCause: string | null } | null;
   /** The provider's price for this request; null until sent. */
   quote: Quote | null;
   createdAt: string;
@@ -50,7 +50,7 @@ export interface ServiceRequest {
 }
 
 export interface RequestVehicle {
-  id: number | null;
+  id: string | null;
   brand: string;
   model: string | null;
   year: number | null;
@@ -73,7 +73,7 @@ export interface Slot {
 /** Garage dashboard figures. `acceptedQuotes` is a decimal string (TND): format it, never compute. */
 export interface OrganizationInsights {
   weeks: { weekStart: string; created: number; completed: number }[];
-  topServices: { serviceId: number; name: string | null; count: number }[];
+  topServices: { serviceId: string; name: string | null; count: number }[];
   acceptRate: number | null;
   acceptedQuotes: string;
   received: number;
@@ -82,7 +82,7 @@ export interface OrganizationInsights {
 
 /** A chat message on a request. `authorName` is null for garage staff seen by the client. */
 export interface RequestMessage {
-  id: number;
+  id: string;
   side: 'CLIENT' | 'PROVIDER';
   mine: boolean;
   authorName: string | null;
@@ -119,9 +119,9 @@ export interface StatusChange {
 export interface AdminRequestFilters {
   status: RequestStatus | null;
   /** Any of these catalog services; empty means all. */
-  serviceIds?: number[];
-  organizationId: number | null;
-  userId: number | null;
+  serviceIds?: string[];
+  organizationId: string | null;
+  userId: string | null;
   from: string | null;
   to: string | null;
   page: number;

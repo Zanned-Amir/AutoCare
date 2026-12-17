@@ -174,7 +174,7 @@ const MAX_PHOTOS = 8;
           [items]="documentItems()"
           [disabled]="busy()"
           (files)="uploadDocuments($event)"
-          (removed)="askRemove('document', +$event.id, $event.name)"
+          (removed)="askRemove('document', $event.id, $event.name)"
         />
       </app-card>
 
@@ -203,7 +203,7 @@ const MAX_PHOTOS = 8;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrganizationFilesPanel {
-  readonly organizationId = input.required<number>();
+  readonly organizationId = input.required<string>();
   readonly admin = input(false, { transform: booleanAttribute });
 
   protected readonly maxPhotos = MAX_PHOTOS;
@@ -263,7 +263,7 @@ export class OrganizationFilesPanel {
 
   protected readonly removing = signal<{
     kind: 'logo' | 'photo' | 'document';
-    id: number | null;
+    id: string | null;
     name: string;
   } | null>(null);
   protected readonly removeError = signal<string | null>(null);
@@ -274,7 +274,7 @@ export class OrganizationFilesPanel {
       this.mutations.deleteDocument.isPending(),
   );
 
-  protected askRemove(kind: 'logo' | 'photo' | 'document', id: number | null, name: string): void {
+  protected askRemove(kind: 'logo' | 'photo' | 'document', id: string | null, name: string): void {
     this.removeError.set(null);
     this.removing.set({ kind, id, name });
   }

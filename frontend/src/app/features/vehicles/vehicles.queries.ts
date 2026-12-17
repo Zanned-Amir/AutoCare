@@ -7,15 +7,15 @@ import { VehicleFormValue } from './vehicles.schema';
 export const vehicleKeys = {
   all: ['vehicles'] as const,
   mine: () => [...vehicleKeys.all, 'mine'] as const,
-  detail: (id: number) => [...vehicleKeys.all, 'detail', id] as const,
-  photos: (id: number) => [...vehicleKeys.all, 'photos', id] as const,
-  ofUser: (userId: number) => [...vehicleKeys.all, 'user', userId] as const,
+  detail: (id: string) => [...vehicleKeys.all, 'detail', id] as const,
+  photos: (id: string) => [...vehicleKeys.all, 'photos', id] as const,
+  ofUser: (userId: string) => [...vehicleKeys.all, 'user', userId] as const,
   // Outside `all`: saving or deleting a vehicle must not refetch the catalog.
   makes: () => ['vehicle-makes'] as const,
 };
 
 /** Backoffice user page. */
-export function injectUserVehiclesQuery(userId: () => number) {
+export function injectUserVehiclesQuery(userId: () => string) {
   const api = inject(VehiclesApi);
   return injectQuery(() => ({
     queryKey: vehicleKeys.ofUser(userId()),
@@ -23,7 +23,7 @@ export function injectUserVehiclesQuery(userId: () => number) {
   }));
 }
 
-export function injectVehicleQuery(id: () => number) {
+export function injectVehicleQuery(id: () => string) {
   const api = inject(VehiclesApi);
   return injectQuery(() => ({
     queryKey: vehicleKeys.detail(id()),
@@ -32,7 +32,7 @@ export function injectVehicleQuery(id: () => number) {
   }));
 }
 
-export function injectVehiclePhotosQuery(vehicleId: () => number) {
+export function injectVehiclePhotosQuery(vehicleId: () => string) {
   const api = inject(VehiclesApi);
   return injectQuery(() => ({
     queryKey: vehicleKeys.photos(vehicleId()),
@@ -41,7 +41,7 @@ export function injectVehiclePhotosQuery(vehicleId: () => number) {
   }));
 }
 
-export function injectVehiclePhotoMutations(id: () => number) {
+export function injectVehiclePhotoMutations(id: () => string) {
   const api = inject(VehiclesApi);
   const queryClient = inject(QueryClient);
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: vehicleKeys.photos(id()) });
@@ -51,7 +51,7 @@ export function injectVehiclePhotoMutations(id: () => number) {
       onSuccess,
     })),
     remove: injectMutation(() => ({
-      mutationFn: (fileId: number) => api.deletePhoto(id(), fileId),
+      mutationFn: (fileId: string) => api.deletePhoto(id(), fileId),
       onSuccess,
     })),
   };
@@ -69,7 +69,7 @@ export function injectSaveVehicleMutation() {
   const api = inject(VehiclesApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: ({ id, value }: { id: number | null; value: VehicleFormValue }) =>
+    mutationFn: ({ id, value }: { id: string | null; value: VehicleFormValue }) =>
       id === null ? api.createVehicle(value) : api.updateVehicle(id, value),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: vehicleKeys.all }),
   }));
@@ -79,7 +79,7 @@ export function injectDeleteVehicleMutation() {
   const api = inject(VehiclesApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: (id: number) => api.deleteVehicle(id),
+    mutationFn: (id: string) => api.deleteVehicle(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: vehicleKeys.all }),
   }));
 }

@@ -58,7 +58,7 @@ class MaintenanceAndNotificationFlowTests {
 	@Test
 	void completedRequestBecomesHistoryAndNotifiesEachSide() throws Exception {
 		String owner = register("Garage Notif");
-		Integer orgId = JsonPath.read(body(call(owner, post("/organizations").content(
+		String orgId = JsonPath.read(body(call(owner, post("/organizations").content(
 				"{\"name\":\"Garage Notif\",\"type\":\"PROVIDER\",\"phone\":\"71000000\",\"governorate\":\"Tunis\",\"city\":\"Bardo\"}"))),
 				"$.organization.id");
 		call(admin(), post("/admin/organizations/" + orgId + "/approve")).andExpect(status().isOk());
@@ -67,19 +67,18 @@ class MaintenanceAndNotificationFlowTests {
 				.andExpect(jsonPath("$.content[0].type").value("ORGANIZATION_APPROVED"))
 				.andExpect(jsonPath("$.content[0].title").value("Votre entreprise est validée")));
 
-		Integer vidange = catalogServiceId("Vidange");
+		String vidange = catalogServiceId("Vidange");
 		call(owner, post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}"));
+			.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":false}"));
 		String client = register("Client Historique");
-		Integer vehicle = JsonPath.read(body(call(client, post("/vehicles").content(
+		String vehicle = JsonPath.read(body(call(client, post("/vehicles").content(
 				"{\"brand\":\"Dacia\",\"model\":\"Logan\",\"year\":2018,\"fuelType\":\"DIESEL\",\"mileage\":120000}"))),
 				"$.id");
-		Integer requestId = JsonPath
-			.read(body(call(client,
-					post("/service-requests").content("{\"organizationId\":" + orgId + ",\"serviceId\":" + vidange
-							+ ",\"vehicleId\":" + vehicle + ",\"desiredDate\":\"" + TODAY.plusDays(2)
-							+ "\",\"locationType\":\"AT_PROVIDER\"}"))),
-					"$.id");
+		String requestId = JsonPath.read(body(call(client,
+				post("/service-requests").content("{\"organizationId\":\"" + orgId + "\",\"serviceId\":\"" + vidange
+						+ "\",\"vehicleId\":\"" + vehicle + "\",\"desiredDate\":\"" + TODAY.plusDays(2)
+						+ "\",\"locationType\":\"AT_PROVIDER\"}"))),
+				"$.id");
 
 		await().atMost(Duration.ofSeconds(10))
 			.untilAsserted(() -> call(owner, get("/notifications?unreadOnly=true"))
@@ -108,7 +107,7 @@ class MaintenanceAndNotificationFlowTests {
 		List<String> types = JsonPath.read(notifications, "$.content[*].type");
 		assertThat(types).containsExactlyInAnyOrder("SERVICE_REQUEST_CONFIRMED", "SERVICE_REQUEST_IN_PROGRESS",
 				"SERVICE_REQUEST_COMPLETED");
-		Integer first = JsonPath.read(notifications, "$.content[0].id");
+		String first = JsonPath.read(notifications, "$.content[0].id");
 		call(client, post("/notifications/" + first + "/read")).andExpect(status().isNoContent());
 		call(client, get("/notifications/unread-count")).andExpect(jsonPath("$.count").value(2));
 		call(client, delete("/notifications/" + first)).andExpect(status().isNoContent());
@@ -117,7 +116,7 @@ class MaintenanceAndNotificationFlowTests {
 		call(client, get("/notifications")).andExpect(jsonPath("$.page.totalElements").value(2));
 		call(owner, post("/notifications/" + first + "/read")).andExpect(status().isNotFound());
 
-		Integer record = JsonPath.read(body(call(client, get("/vehicles/" + vehicle + "/maintenance-records"))),
+		String record = JsonPath.read(body(call(client, get("/vehicles/" + vehicle + "/maintenance-records"))),
 				"$[0].id");
 		call(client, delete("/vehicles/" + vehicle + "/maintenance-records/" + record))
 			.andExpect(jsonPath("$.code").value("MAINTENANCE_RECORD_READ_ONLY"));
@@ -130,13 +129,13 @@ class MaintenanceAndNotificationFlowTests {
 	@Test
 	void ownerKeepsAManualHistory() throws Exception {
 		String client = register("Client Carnet");
-		Integer vehicle = JsonPath.read(body(call(client, post("/vehicles").content(
+		String vehicle = JsonPath.read(body(call(client, post("/vehicles").content(
 				"{\"brand\":\"Fiat\",\"model\":\"Tipo\",\"year\":2017,\"fuelType\":\"ESSENCE\",\"mileage\":90000}"))),
 				"$.id");
 		String history = "/vehicles/" + vehicle + "/maintenance-records";
 		call(client, post(history).content(entry(TODAY.plusDays(1), 95000)))
 			.andExpect(jsonPath("$.code").value("MAINTENANCE_DATE_INVALID"));
-		Integer id = JsonPath.read(body(
+		String id = JsonPath.read(body(
 				call(client, post(history).content(entry(TODAY.minusDays(10), 95000))).andExpect(status().isCreated())
 					.andExpect(jsonPath("$.editable").value(true))),
 				"$.id");
@@ -151,7 +150,7 @@ class MaintenanceAndNotificationFlowTests {
 	@Test
 	void ownerIsRemindedOnceWhenAPlannedMaintenanceIsDue() throws Exception {
 		String client = register("Client Rappel");
-		Integer vehicle = JsonPath.read(body(call(client, post("/vehicles").content(
+		String vehicle = JsonPath.read(body(call(client, post("/vehicles").content(
 				"{\"brand\":\"Kia\",\"model\":\"Rio\",\"year\":2020,\"fuelType\":\"ESSENCE\",\"mileage\":59700}"))),
 				"$.id");
 		String reminders = "/vehicles/" + vehicle + "/reminders";
@@ -159,11 +158,11 @@ class MaintenanceAndNotificationFlowTests {
 			.andExpect(jsonPath("$.code").value("MAINTENANCE_REMINDER_DUE_REQUIRED"));
 		call(register("Autre Rappel"), get(reminders)).andExpect(status().isNotFound());
 
-		Integer byMileage = JsonPath
+		String byMileage = JsonPath
 			.read(body(call(client, post(reminders).content("{\"title\":\"Vidange\",\"dueMileage\":60000}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.due").value(true))), "$.id");
-		Integer later = JsonPath.read(body(call(client,
+		String later = JsonPath.read(body(call(client,
 				post(reminders).content("{\"title\":\"Courroie\",\"dueDate\":\"" + TODAY.plusMonths(6) + "\"}"))
 			.andExpect(jsonPath("$.due").value(false))), "$.id");
 
@@ -174,8 +173,8 @@ class MaintenanceAndNotificationFlowTests {
 					() -> call(client, get("/notifications")).andExpect(jsonPath("$.page.totalElements").value(1))
 						.andExpect(jsonPath("$.content[0].type").value("MAINTENANCE_REMINDER_DUE"))
 						.andExpect(jsonPath("$.content[0].resourceId").value(vehicle)));
-		call(client, get(reminders)).andExpect(jsonPath("$[?(@.id == " + byMileage + ")].notifiedAt").isNotEmpty())
-			.andExpect(jsonPath("$[?(@.id == " + later + ")].notifiedAt")
+		call(client, get(reminders)).andExpect(jsonPath("$[?(@.id == '" + byMileage + "')].notifiedAt").isNotEmpty())
+			.andExpect(jsonPath("$[?(@.id == '" + later + "')].notifiedAt")
 				.value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())));
 
 		call(client, post(reminders + "/" + byMileage + "/done")).andExpect(jsonPath("$.doneAt").exists())
@@ -197,8 +196,8 @@ class MaintenanceAndNotificationFlowTests {
 				+ ",\"description\":\"Pneus avant\",\"result\":\"Michelin\"}";
 	}
 
-	private Integer catalogServiceId(String name) throws Exception {
-		List<Integer> ids = JsonPath.read(body(mvc.perform(get("/catalog/services"))),
+	private String catalogServiceId(String name) throws Exception {
+		List<String> ids = JsonPath.read(body(mvc.perform(get("/catalog/services"))),
 				"$[?(@.name == '" + name + "')].id");
 		return ids.getFirst();
 	}

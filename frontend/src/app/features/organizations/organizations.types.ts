@@ -23,11 +23,11 @@ export interface OrganizationSearchFilters {
 
 /** Mirrors the backend OrganizationResponse. */
 export interface Organization {
-  id: number;
+  id: string;
   name: string;
   type: OrganizationType;
   status: OrganizationStatus;
-  ownerId: number;
+  ownerId: string;
   description: string | null;
   phone: string;
   governorate: string;
@@ -58,8 +58,8 @@ export interface MyOrganization {
 }
 
 export interface Member {
-  id: number;
-  userId: number;
+  id: string;
+  userId: string;
   fullName: string | null;
   email: string | null;
   status: MemberStatus;
@@ -72,7 +72,7 @@ export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED';
 
 /** A pending e-mail invitation of the team (GET /organizations/{id}/invitations). */
 export interface Invitation {
-  id: number;
+  id: string;
   email: string;
   roleKey: MemberRoleKey;
   status: InvitationStatus;
@@ -91,13 +91,13 @@ export interface InvitationPreview {
 }
 
 export interface AcceptedInvitation {
-  organizationId: number;
+  organizationId: string;
   organizationName: string;
 }
 
 /** One organization a user belongs to, whatever the member status (backoffice user page). */
 export interface UserMembership {
-  memberId: number;
+  memberId: string;
   organization: Organization;
   roleKey: MemberRoleKey;
   status: MemberStatus;

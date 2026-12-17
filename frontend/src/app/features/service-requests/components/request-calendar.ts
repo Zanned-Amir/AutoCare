@@ -323,7 +323,7 @@ interface Day {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequestCalendar {
-  readonly organizationId = input.required<number>();
+  readonly organizationId = input.required<string>();
 
   protected readonly weekdays = WEEKDAYS;
   protected readonly labels = requestStatusLabels;

@@ -1,7 +1,7 @@
 /** Mirrors the backend MaintenanceRecordResponse. */
 export interface MaintenanceRecord {
-  id: number;
-  vehicleId: number;
+  id: string;
+  vehicleId: string;
   date: string;
   mileage: number;
   description: string;
@@ -9,17 +9,17 @@ export interface MaintenanceRecord {
   recommendations: string | null;
   source: 'SERVICE_REQUEST' | 'MANUAL';
   editable: boolean;
-  serviceRequestId: number | null;
-  service: { id: number; name: string | null } | null;
-  organization: { id: number; name: string } | null;
+  serviceRequestId: string | null;
+  service: { id: string; name: string | null } | null;
+  organization: { id: string; name: string } | null;
   createdAt: string;
 }
 
 /** Mirrors the backend MaintenanceReminderResponse. `due`: within 7 days or 500 km, or overdue. */
 export interface MaintenanceReminder {
-  id: number;
-  vehicleId: number;
-  serviceId: number | null;
+  id: string;
+  vehicleId: string;
+  serviceId: string | null;
   title: string;
   dueDate: string | null;
   dueMileage: number | null;

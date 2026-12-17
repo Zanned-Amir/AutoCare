@@ -42,7 +42,7 @@ import { StarRating } from './star-rating';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReviewForm {
-  readonly requestId = input.required<number>();
+  readonly requestId = input.required<string>();
   readonly saved = output<Review>();
 
   protected readonly inputClasses = inputClasses;

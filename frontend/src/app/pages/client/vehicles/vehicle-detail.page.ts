@@ -41,11 +41,7 @@ import { formatNumber } from '@shared/utils/number';
         </div>
         <div class="flex flex-wrap gap-2">
           <a appButton variant="secondary" routerLink="/requests">Mes demandes</a>
-          <a
-            appButton
-            variant="accent"
-            routerLink="/diagnostic"
-            [queryParams]="{ vehicleId: current.id }"
+          <a appButton variant="accent" routerLink="/diagnostic" [state]="{ vehicleId: current.id }"
             >Lancer un diagnostic</a
           >
         </div>
@@ -75,7 +71,7 @@ export class VehicleDetailPage {
   /** Route param, bound by withComponentInputBinding(). */
   readonly vehicleId = input.required<string>();
 
-  protected readonly vehicle = injectVehicleQuery(() => Number(this.vehicleId()));
+  protected readonly vehicle = injectVehicleQuery(() => this.vehicleId());
   protected readonly fuelTypeLabels = fuelTypeLabels;
   protected readonly formatNumber = formatNumber;
 }

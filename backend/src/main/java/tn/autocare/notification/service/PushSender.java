@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import tn.autocare.notification.config.PushProperties;
 import tn.autocare.notification.entity.PushDevice;
 import tn.autocare.notification.repository.PushDeviceRepository;
+import tn.autocare.shared.publicid.PublicIds;
 
 /**
  * Sends a stored notification to the recipients' phones, each in the language of its app.
@@ -34,6 +35,8 @@ public class PushSender {
 	private final NotificationTexts texts;
 
 	private final PushProperties push;
+
+	private final PublicIds publicIds;
 
 	/** What a push needs from the notification, copied before the transaction ends. */
 	public record Content(String type, List<String> params, String title, String body, String resourceType,
@@ -59,12 +62,13 @@ public class PushSender {
 		if (content.organizationId() != null) {
 			data.put("organizationId", content.organizationId());
 		}
+		Map<String, Object> publicData = publicIds.encodeIdsIn(data);
 		Map<String, NotificationTexts.Text> byLocale = new HashMap<>();
 		List<ExpoPushClient.Message> messages = devices.stream().map(device -> {
 			NotificationTexts.Text text = byLocale.computeIfAbsent(device.getLocale(),
 					locale -> texts.render(content.type(), content.params(), content.title(), content.body(),
 							Locale.forLanguageTag(locale)));
-			return new ExpoPushClient.Message(device.getToken(), text.title(), blankToNull(text.body()), data,
+			return new ExpoPushClient.Message(device.getToken(), text.title(), blankToNull(text.body()), publicData,
 					"default", "default");
 		}).toList();
 

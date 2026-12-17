@@ -11,7 +11,7 @@ export class AuditApi {
 
   searchAuditLogs(
     targetType: AuditTargetType,
-    targetId: number,
+    targetId: string,
     page: number,
   ): Promise<Page<AuditLog>> {
     const params = new HttpParams()

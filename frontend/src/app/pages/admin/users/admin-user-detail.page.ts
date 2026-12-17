@@ -175,7 +175,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                   </div>
                   <a
                     routerLink="/admin/requests"
-                    [queryParams]="{ userId: current.id }"
+                    [state]="{ userId: current.id }"
                     class="text-body-sm font-semibold text-primary"
                     >Tout voir</a
                   >
@@ -302,7 +302,7 @@ export class AdminUserDetailPage {
   readonly userId = input.required<string>();
 
   private readonly auth = inject(AuthStore);
-  private readonly id = computed(() => Number(this.userId()));
+  private readonly id = computed(() => this.userId());
   protected readonly user = injectUserQuery(() => this.id());
   protected readonly vehicles = injectUserVehiclesQuery(() => this.id());
   protected readonly memberships = injectUserMembershipsQuery(() => this.id());

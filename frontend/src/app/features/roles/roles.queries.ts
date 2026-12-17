@@ -8,7 +8,7 @@ import { RoleValue } from './roles.types';
 export const roleKeys = {
   all: ['admin-roles'] as const,
   list: () => [...roleKeys.all, 'list'] as const,
-  detail: (id: number) => [...roleKeys.all, 'detail', id] as const,
+  detail: (id: string) => [...roleKeys.all, 'detail', id] as const,
 };
 
 export function injectRolesQuery(enabled: () => boolean = () => true) {
@@ -20,10 +20,10 @@ export function injectRolesQuery(enabled: () => boolean = () => true) {
   }));
 }
 
-export function injectRoleQuery(id: () => number | null) {
+export function injectRoleQuery(id: () => string | null) {
   const api = inject(RolesApi);
   return injectQuery(() => ({
-    queryKey: roleKeys.detail(id() ?? 0),
+    queryKey: roleKeys.detail(id() ?? ''),
     queryFn: () => api.getRole(id()!),
     enabled: id() !== null,
     retry: false,
@@ -40,12 +40,12 @@ export function injectRoleMutations() {
   };
   return {
     save: injectMutation(() => ({
-      mutationFn: ({ id, value }: { id: number | null; value: RoleValue }) =>
+      mutationFn: ({ id, value }: { id: string | null; value: RoleValue }) =>
         api.saveRole(id, value),
       onSuccess,
     })),
     remove: injectMutation(() => ({
-      mutationFn: ({ id, replacementRoleId }: { id: number; replacementRoleId: number | null }) =>
+      mutationFn: ({ id, replacementRoleId }: { id: string; replacementRoleId: string | null }) =>
         api.deleteRole(id, replacementRoleId),
       onSuccess,
     })),

@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { injectLinkState } from '@core/navigation/link-state';
 import { injectProviderProfileQuery } from '@features/providers/providers.queries';
 import { ServiceRequestForm } from '@features/service-requests/components/service-request-form';
 import { ServiceRequest } from '@features/service-requests/service-requests.types';
 import { Card, Spinner } from '@shared/ui';
 
-/** /requests/new?organizationId=&serviceId=&diagnosticId= (from a provider profile). */
+/** /requests/new/:organizationId, with the service and diagnostic in the link state. */
 @Component({
   selector: 'app-new-request-page',
   imports: [Card, RouterLink, ServiceRequestForm, Spinner],
@@ -27,8 +28,8 @@ import { Card, Spinner } from '@shared/ui';
         <app-service-request-form
           [organizationId]="provider.organizationId"
           [services]="provider.services"
-          [initialServiceId]="toId(serviceId())"
-          [diagnosticId]="toId(diagnosticId())"
+          [initialServiceId]="link().serviceId ?? null"
+          [diagnosticId]="link().diagnosticId ?? null"
           (sent)="open($event)"
         />
       </app-card>
@@ -39,17 +40,12 @@ import { Card, Spinner } from '@shared/ui';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewRequestPage {
-  readonly organizationId = input<string>();
-  readonly serviceId = input<string>();
-  readonly diagnosticId = input<string>();
+  /** Route param, bound by withComponentInputBinding(). */
+  readonly organizationId = input.required<string>();
+  protected readonly link = injectLinkState();
 
-  protected readonly profile = injectProviderProfileQuery(() => Number(this.organizationId()));
+  protected readonly profile = injectProviderProfileQuery(() => this.organizationId());
   private readonly router = inject(Router);
-
-  protected toId(value: string | undefined): number | null {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
-  }
 
   protected open(request: ServiceRequest): void {
     void this.router.navigate(['/requests', request.id]);

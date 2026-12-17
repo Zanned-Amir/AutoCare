@@ -38,14 +38,13 @@ class DiagnosticFlowTests {
 	void clientRunsTheSeededBrakeDiagnostic() throws Exception {
 		String client = register();
 		String symptoms = body(call(client, get("/diagnostics/symptoms")));
-		Integer brakes = ((List<Integer>) JsonPath.read(symptoms, "$[?(@.label == 'Bruit au freinage')].id"))
-			.getFirst();
+		String brakes = ((List<String>) JsonPath.read(symptoms, "$[?(@.label == 'Bruit au freinage')].id")).getFirst();
 		String flow = body(
 				call(client, get("/diagnostics/symptoms/" + brakes)).andExpect(jsonPath("$.rules").doesNotExist()));
-		List<Integer> q = JsonPath.read(flow, "$.questions[*].id");
+		List<String> q = JsonPath.read(flow, "$.questions[*].id");
 
 		call(client,
-				post("/diagnostics").content("{\"symptomId\":" + brakes + ",\"answers\":{\"" + q.get(0)
+				post("/diagnostics").content("{\"symptomId\":\"" + brakes + "\",\"answers\":{\"" + q.get(0)
 						+ "\":\"Grincement aigu\",\"" + q.get(1) + "\":true,\"" + q.get(2) + "\":false}}"))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.matched").value(true))
@@ -54,14 +53,14 @@ class DiagnosticFlowTests {
 			.andExpect(jsonPath("$.suggestedService.name").value("Freinage"));
 
 		call(client,
-				post("/diagnostics").content("{\"symptomId\":" + brakes + ",\"answers\":{\"" + q.get(0)
+				post("/diagnostics").content("{\"symptomId\":\"" + brakes + "\",\"answers\":{\"" + q.get(0)
 						+ "\":\"Klaxon\",\"" + q.get(1) + "\":true,\"" + q.get(2) + "\":false}}"))
 			.andExpect(jsonPath("$.code").value("DIAGNOSTIC_ANSWERS_INVALID"));
 
 		String vehicle = body(call(register(), post("/vehicles")
 			.content("{\"brand\":\"Kia\",\"model\":\"Rio\",\"year\":2020,\"fuelType\":\"ESSENCE\",\"mileage\":1000}")));
-		call(client, post("/diagnostics").content(
-				"{\"symptomId\":" + brakes + ",\"vehicleId\":" + JsonPath.read(vehicle, "$.id") + ",\"answers\":{}}"))
+		call(client, post("/diagnostics").content("{\"symptomId\":\"" + brakes + "\",\"vehicleId\":\""
+				+ JsonPath.read(vehicle, "$.id") + "\",\"answers\":{}}"))
 			.andExpect(status().isNotFound());
 
 		call(client, get("/diagnostics")).andExpect(jsonPath("$.page.totalElements").value(1))
@@ -73,7 +72,7 @@ class DiagnosticFlowTests {
 		String admin = login();
 		call(register(), get("/admin/diagnostics/symptoms")).andExpect(status().isForbidden());
 
-		Integer symptom = JsonPath.read(
+		String symptom = JsonPath.read(
 				body(call(admin, post("/admin/diagnostics/symptoms").content(
 						"{\"label\":\"Batterie test " + UUID.randomUUID() + "\",\"position\":99,\"active\":true}"))),
 				"$.id");
@@ -82,7 +81,7 @@ class DiagnosticFlowTests {
 				post(base + "/questions").content(
 						"{\"text\":\"Choix\",\"answerType\":\"SINGLE_CHOICE\",\"options\":[\"A\"],\"position\":0}"))
 			.andExpect(jsonPath("$.code").value("DIAGNOSTIC_QUESTION_INVALID"));
-		Integer km = JsonPath.read(
+		String km = JsonPath.read(
 				body(call(admin,
 						post(base + "/questions").content(
 								"{\"text\":\"Âge (ans)\",\"answerType\":\"NUMBER\",\"options\":[],\"position\":0}"))),
@@ -97,9 +96,9 @@ class DiagnosticFlowTests {
 		call(admin, get(base)).andExpect(jsonPath("$.rules[0].name").value("Très vieille"));
 
 		String client = register();
-		call(client, post("/diagnostics").content("{\"symptomId\":" + symptom + ",\"answers\":{\"" + km + "\":9}}"))
+		call(client, post("/diagnostics").content("{\"symptomId\":\"" + symptom + "\",\"answers\":{\"" + km + "\":9}}"))
 			.andExpect(jsonPath("$.possibleCause").value("Très vieille"));
-		call(client, post("/diagnostics").content("{\"symptomId\":" + symptom + ",\"answers\":{\"" + km + "\":2}}"))
+		call(client, post("/diagnostics").content("{\"symptomId\":\"" + symptom + "\",\"answers\":{\"" + km + "\":2}}"))
 			.andExpect(jsonPath("$.matched").value(false));
 
 		call(admin, delete(base + "/questions/" + km))
@@ -112,12 +111,12 @@ class DiagnosticFlowTests {
 	@Test
 	void adminChangesShowInTheFlowRightAway() throws Exception {
 		String admin = login();
-		Integer symptom = JsonPath.read(
+		String symptom = JsonPath.read(
 				body(call(admin, post("/admin/diagnostics/symptoms")
 					.content("{\"label\":\"Pneus test " + UUID.randomUUID() + "\",\"position\":99,\"active\":true}"))),
 				"$.id");
 		String base = "/admin/diagnostics/symptoms/" + symptom;
-		Integer km = JsonPath.read(
+		String km = JsonPath.read(
 				body(call(admin,
 						post(base + "/questions").content(
 								"{\"text\":\"Kilométrage\",\"answerType\":\"NUMBER\",\"options\":[],\"position\":0}"))),
@@ -131,7 +130,7 @@ class DiagnosticFlowTests {
 			.andExpect(status().isOk());
 		call(admin, get(base)).andExpect(jsonPath("$.questions[0].text").value("Kilométrage (km)"));
 
-		Integer ruleId = JsonPath
+		String ruleId = JsonPath
 			.read(body(call(admin, post(base + "/rules").content(rule("Usés", km, "AT_LEAST", "40000", 10)))), "$.id");
 		call(admin, get(base)).andExpect(jsonPath("$.rules[0].name").value("Usés"));
 		call(admin, put(base + "/rules/" + ruleId).content(rule("Très usés", km, "AT_LEAST", "80000", 10)))
@@ -147,10 +146,10 @@ class DiagnosticFlowTests {
 		call(admin, get(base)).andExpect(jsonPath("$.questions").isEmpty());
 	}
 
-	private static String rule(String name, Integer question, String operator, String value, int priority) {
-		return "{\"name\":\"" + name + "\",\"conditions\":[{\"questionId\":" + question + ",\"operator\":\"" + operator
-				+ "\",\"value\":\"" + value + "\"}],\"priority\":" + priority + ",\"possibleCause\":\"" + name
-				+ "\",\"recommendation\":\"Tester\",\"urgency\":\"LOW\"}";
+	private static String rule(String name, String question, String operator, String value, int priority) {
+		return "{\"name\":\"" + name + "\",\"conditions\":[{\"questionId\":\"" + question + "\",\"operator\":\""
+				+ operator + "\",\"value\":\"" + value + "\"}],\"priority\":" + priority + ",\"possibleCause\":\""
+				+ name + "\",\"recommendation\":\"Tester\",\"urgency\":\"LOW\"}";
 	}
 
 	private ResultActions call(String token, MockHttpServletRequestBuilder request) throws Exception {

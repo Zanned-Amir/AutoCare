@@ -141,7 +141,7 @@ export class ProDashboardPage {
   );
   private readonly services = injectProviderServicesQuery(
     () => this.id(),
-    () => this.id() > 0,
+    () => !!this.id(),
   );
   private readonly files = injectOrganizationFilesQueries(() => this.id());
 

@@ -18,13 +18,13 @@ export class NotificationsApi {
   unreadCount(): Promise<{ count: number }> {
     return firstValueFrom(this.http.get<{ count: number }>(`${this.base}/unread-count`));
   }
-  markRead(id: number): Promise<void> {
+  markRead(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.base}/${id}/read`, null));
   }
   markAllRead(): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.base}/read-all`, null));
   }
-  dismiss(id: number): Promise<void> {
+  dismiss(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.base}/${id}`));
   }
 }

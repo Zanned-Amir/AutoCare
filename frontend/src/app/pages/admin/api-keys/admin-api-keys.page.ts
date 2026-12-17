@@ -277,7 +277,7 @@ export class AdminApiKeysPage {
   protected readonly apiKeys = injectApiKeysQuery();
   protected readonly capabilities = injectApiCapabilitiesQuery();
   protected readonly mutations = injectApiKeyMutations();
-  protected readonly usageFor = signal<number | null>(null);
+  protected readonly usageFor = signal<string | null>(null);
   protected readonly usage = injectApiKeyUsageQuery(() => this.usageFor());
 
   protected readonly creating = signal(false);

@@ -23,7 +23,7 @@ export class UsersApi {
     return firstValueFrom(this.http.get<Page<AdminUser>>(this.baseUrl, { params }));
   }
 
-  getUser(id: number): Promise<AdminUser> {
+  getUser(id: string): Promise<AdminUser> {
     return firstValueFrom(this.http.get<AdminUser>(`${this.baseUrl}/${id}`));
   }
 
@@ -40,19 +40,19 @@ export class UsersApi {
     );
   }
 
-  resendUserInvitation(id: number): Promise<AdminUser> {
+  resendUserInvitation(id: string): Promise<AdminUser> {
     return firstValueFrom(this.http.post<AdminUser>(`${this.baseUrl}/${id}/invitation`, null));
   }
 
-  suspendUser(id: number): Promise<AdminUser> {
+  suspendUser(id: string): Promise<AdminUser> {
     return firstValueFrom(this.http.post<AdminUser>(`${this.baseUrl}/${id}/suspend`, null));
   }
 
-  unsuspendUser(id: number): Promise<AdminUser> {
+  unsuspendUser(id: string): Promise<AdminUser> {
     return firstValueFrom(this.http.post<AdminUser>(`${this.baseUrl}/${id}/unsuspend`, null));
   }
 
-  setUserRoles(id: number, roles: string[]): Promise<AdminUser> {
+  setUserRoles(id: string, roles: string[]): Promise<AdminUser> {
     return firstValueFrom(this.http.put<AdminUser>(`${this.baseUrl}/${id}/roles`, { roles }));
   }
 }

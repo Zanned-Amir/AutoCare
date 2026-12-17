@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { injectLinkState } from '@core/navigation/link-state';
 import { serviceIcon } from '@features/catalog/catalog.icons';
 import { injectActiveAutoServicesQuery } from '@features/catalog/catalog.queries';
 import { injectProviderProfileQuery } from '@features/providers/providers.queries';
@@ -161,12 +162,8 @@ import { LocationStore } from '@store/location.store';
                     appButton
                     size="sm"
                     variant="secondary"
-                    routerLink="/requests/new"
-                    [queryParams]="{
-                      organizationId: provider.organizationId,
-                      serviceId: service.serviceId,
-                      diagnosticId: diagnosticId() ?? null,
-                    }"
+                    [routerLink]="['/requests/new', provider.organizationId]"
+                    [state]="{ serviceId: service.serviceId, diagnosticId: link().diagnosticId }"
                     >Demander</a
                   >
                 </li>
@@ -260,11 +257,8 @@ import { LocationStore } from '@store/location.store';
               <a
                 appButton
                 variant="accent"
-                routerLink="/requests/new"
-                [queryParams]="{
-                  organizationId: provider.organizationId,
-                  diagnosticId: diagnosticId() ?? null,
-                }"
+                [routerLink]="['/requests/new', provider.organizationId]"
+                [state]="{ diagnosticId: link().diagnosticId }"
                 >Demander un service</a
               >
               <div class="grid grid-cols-2 gap-2">
@@ -295,15 +289,15 @@ import { LocationStore } from '@store/location.store';
 export class ProviderProfilePage {
   /** Route param, bound by withComponentInputBinding(). */
   readonly organizationId = input.required<string>();
-  /** Query param when coming from a diagnostic result. */
-  readonly diagnosticId = input<string>();
+  /** Holds the diagnostic when coming from its result. */
+  protected readonly link = injectLinkState();
 
   protected readonly location = inject(LocationStore);
   protected readonly formatMoney = formatMoney;
-  protected readonly profile = injectProviderProfileQuery(() => Number(this.organizationId()));
+  protected readonly profile = injectProviderProfileQuery(() => this.organizationId());
   protected readonly reviewsPage = signal(0);
   protected readonly reviews = injectProviderReviewsQueries(
-    () => Number(this.organizationId()),
+    () => this.organizationId(),
     () => this.reviewsPage(),
   );
   /** Index of the photo shown in the viewer, null when closed. */
@@ -331,7 +325,7 @@ export class ProviderProfilePage {
   });
 
   /** The icon chosen in the catalog for that service. */
-  protected icon(serviceId: number, name: string): IconName {
+  protected icon(serviceId: string, name: string): IconName {
     const service = this.catalog.data()?.find((item) => item.id === serviceId);
     return serviceIcon(name, service?.icon);
   }

@@ -45,7 +45,7 @@ class VehicleFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer id = JsonPath.read(created, "$.id");
+		String id = JsonPath.read(created, "$.id");
 
 		mvc.perform(get("/vehicles").header("Authorization", token))
 			.andExpect(status().isOk())
@@ -97,7 +97,7 @@ class VehicleFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer id = JsonPath.read(created, "$.id");
+		String id = JsonPath.read(created, "$.id");
 
 		mvc.perform(get("/vehicles/" + id).header("Authorization", stranger)).andExpect(status().isNotFound());
 		mvc.perform(delete("/vehicles/" + id).header("Authorization", stranger)).andExpect(status().isNotFound());

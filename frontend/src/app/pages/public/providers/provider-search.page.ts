@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { injectLinkState } from '@core/navigation/link-state';
+import { slugify } from '@shared/utils/slug';
 import { injectActiveAutoServicesQuery } from '@features/catalog/catalog.queries';
 import { NearMeControl } from '@features/providers/components/near-me-control';
 import { ProviderCard } from '@features/providers/components/provider-card';
@@ -25,7 +27,7 @@ import { LocationStore } from '@store/location.store';
 
 /**
  * Map search (Uber-like): results on the left, the map on the right; on mobile one or the
- * other with a toggle. The URL holds the filters (?q=&serviceId=&atHome=&page=); the
+ * other with a toggle. The URL holds the filters (?q=&service=&atHome=&page=); the
  * position stays in LocationStore, never in the URL.
  */
 @Component({
@@ -211,18 +213,14 @@ import { LocationStore } from '@store/location.store';
                 appButton
                 variant="secondary"
                 [routerLink]="['/providers', provider.organizationId]"
-                [queryParams]="{ diagnosticId: diagnosticId() ?? null }"
+                [state]="{ diagnosticId: diagnosticId() }"
                 >Profil</a
               >
               <a
                 appButton
                 variant="accent"
-                routerLink="/requests/new"
-                [queryParams]="{
-                  organizationId: provider.organizationId,
-                  serviceId: params().serviceId,
-                  diagnosticId: diagnosticId() ?? null,
-                }"
+                [routerLink]="['/requests/new', provider.organizationId]"
+                [state]="{ serviceId: params().serviceId, diagnosticId: diagnosticId() }"
                 >Demander</a
               >
             </div>
@@ -245,15 +243,18 @@ import { LocationStore } from '@store/location.store';
 export class ProviderSearchPage {
   // Query params, bound by withComponentInputBinding().
   readonly q = input<string>();
-  readonly serviceId = input<string>();
+  /** Name of a catalog service, as a slug. */
+  readonly service = input<string>();
   readonly governorate = input<string>();
   readonly atHome = input<string>();
   readonly page = input<string>();
-  readonly diagnosticId = input<string>();
+
+  private readonly link = injectLinkState();
+  protected readonly diagnosticId = computed(() => this.link().diagnosticId ?? null);
 
   protected readonly location = inject(LocationStore);
   protected readonly services = injectActiveAutoServicesQuery();
-  protected readonly serviceOptions = computed<SearchSelectOption<number>[]>(() =>
+  protected readonly serviceOptions = computed<SearchSelectOption<string>[]>(() =>
     (this.services.data() ?? []).map((service) => ({
       value: service.id,
       label: service.name,
@@ -262,9 +263,13 @@ export class ProviderSearchPage {
   );
   private readonly router = inject(Router);
 
+  private readonly chosenService = computed(() =>
+    this.services.data()?.find((service) => slugify(service.name) === this.service()),
+  );
+
   protected readonly params = computed<ProviderSearchParams>(() => ({
     q: this.q() ?? '',
-    serviceId: this.toId(this.serviceId() ?? ''),
+    serviceId: this.chosenService()?.id ?? null,
     governorate: this.governorate() || null,
     atHome: this.atHome() === 'true',
     page: Math.max(0, Number(this.page() ?? 0) || 0),
@@ -274,13 +279,17 @@ export class ProviderSearchPage {
       : null,
   }));
   protected readonly qDraft = linkedSignal(() => this.params().q);
-  protected readonly results = injectProviderSearchQuery(() => this.params());
+  protected readonly results = injectProviderSearchQuery(
+    () => this.params(),
+    // The service in the URL is a name: wait for the catalog that turns it into an id.
+    () => !this.service() || !this.services.isPending(),
+  );
   protected readonly ratings = injectRatingsQuery(() =>
     (this.results.data()?.content ?? []).map((provider) => provider.organizationId),
   );
   protected readonly view = signal<'list' | 'map'>('list');
-  protected readonly hovered = signal<number | null>(null);
-  protected readonly selectedId = signal<number | null>(null);
+  protected readonly hovered = signal<string | null>(null);
+  protected readonly selectedId = signal<string | null>(null);
   protected readonly activeId = computed(() => this.hovered() ?? this.selectedId());
   protected readonly selected = computed(
     () => this.results.data()?.content.find((p) => p.organizationId === this.selectedId()) ?? null,
@@ -307,7 +316,7 @@ export class ProviderSearchPage {
     cn('relative min-w-0 flex-1 md:block', this.view() === 'map' ? 'block' : 'hidden'),
   );
 
-  protected select(id: number): void {
+  protected select(id: string): void {
     this.selectedId.set(id);
     document
       .getElementById('provider-' + id)
@@ -322,16 +331,17 @@ export class ProviderSearchPage {
   /** Any filter change goes back to page 1. */
   protected update(change: Partial<ProviderSearchParams>, resetPage = true): void {
     const next = { ...this.params(), ...(resetPage ? { page: 0 } : {}), ...change };
+    const service = this.services.data()?.find((item) => item.id === next.serviceId);
     this.selectedId.set(null);
     void this.router.navigate([], {
       queryParams: {
         q: next.q.trim() || null,
-        serviceId: next.serviceId,
+        service: service ? slugify(service.name) : null,
         governorate: next.governorate,
         atHome: next.atHome ? 'true' : null,
         page: next.page > 0 ? next.page : null,
-        diagnosticId: this.diagnosticId() ?? null,
       },
+      state: { diagnosticId: this.diagnosticId() },
     });
   }
 
@@ -350,10 +360,5 @@ export class ProviderSearchPage {
 
   protected money(value: string): string {
     return formatMoney(value);
-  }
-
-  protected toId(value: string): number | null {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
   }
 }
