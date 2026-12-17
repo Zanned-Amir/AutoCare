@@ -57,7 +57,8 @@ public class ServiceStatusChecker {
 
 	public ServiceStatusResponse checkServices() {
 		List<ServiceCheckResponse> services = new ArrayList<>();
-		services.add(check("database", "Base de données (PostgreSQL)", () -> jdbc.queryForObject("select 1", Integer.class)));
+		services.add(check("database", "Base de données (PostgreSQL)",
+				() -> jdbc.queryForObject("select 1", Integer.class)));
 		services.add(check("redis", "Cache (Redis)", () -> {
 			try (RedisConnection connection = redis.getConnection()) {
 				connection.ping();
@@ -65,8 +66,7 @@ public class ServiceStatusChecker {
 		}));
 		services.add(check("storage", "Fichiers (MinIO / S3)", storage::checkObjectStorage));
 		JavaMailSender sender = mailSender.getIfAvailable();
-		services.add(sender instanceof JavaMailSenderImpl smtp
-				? check("smtp", "E-mail (SMTP)", smtp::testConnection)
+		services.add(sender instanceof JavaMailSenderImpl smtp ? check("smtp", "E-mail (SMTP)", smtp::testConnection)
 				: off("smtp", "E-mail (SMTP)", "Aucun serveur SMTP configuré"));
 		if (env.getProperty("autocare.assistant.enabled", Boolean.class, false)) {
 			String url = env.getProperty("autocare.assistant.url", "");
@@ -97,7 +97,8 @@ public class ServiceStatusChecker {
 				item("telegram", "Bot Telegram", "Messages", "autocare.telegram.bot-token",
 						"TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME"),
 				new ConfigurationItemResponse("push", "Notifications push (Expo)", "Messages",
-						env.getProperty("autocare.push.enabled", Boolean.class, true), "PUSH_ENABLED, EXPO_ACCESS_TOKEN"),
+						env.getProperty("autocare.push.enabled", Boolean.class, true),
+						"PUSH_ENABLED, EXPO_ACCESS_TOKEN"),
 				new ConfigurationItemResponse("assistant", "Assistant IA", "Services",
 						env.getProperty("autocare.assistant.enabled", Boolean.class, false),
 						"ASSISTANT_ENABLED, ASSISTANT_URL, ASSISTANT_INTERNAL_TOKEN"),

@@ -65,8 +65,9 @@ class PlatformSettingsFlowTests {
 
 	@Test
 	void pausedSignUpsAreRefused() throws Exception {
-		call(admin(), put("/admin/developer/settings").content(ALL_ON.replace("\"signupsEnabled\":true",
-				"\"signupsEnabled\":false")))
+		call(admin(),
+				put("/admin/developer/settings")
+					.content(ALL_ON.replace("\"signupsEnabled\":true", "\"signupsEnabled\":false")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.signupsEnabled").value(false));
 
@@ -82,8 +83,9 @@ class PlatformSettingsFlowTests {
 	void maintenanceStopsCustomersButNotStaff() throws Exception {
 		String customer = register();
 		String admin = admin();
-		call(admin, put("/admin/developer/settings").content(ALL_ON
-			.replace("\"maintenanceMode\":false", "\"maintenanceMode\":true,\"maintenanceMessage\":\"Retour à 14h\"")))
+		call(admin,
+				put("/admin/developer/settings").content(ALL_ON.replace("\"maintenanceMode\":false",
+						"\"maintenanceMode\":true,\"maintenanceMessage\":\"Retour à 14h\"")))
 			.andExpect(status().isOk());
 
 		call(customer, get("/vehicles")).andExpect(status().isServiceUnavailable())
