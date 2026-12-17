@@ -1,13 +1,12 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
 
+import { rememberLinkState } from '@core/navigation/link-state';
 import { AuthStore } from './auth.store';
 
 export const requireAuth: CanActivateFn = (_route, state) => {
   const auth = inject(AuthStore);
-  return auth.isAuthenticated()
-    ? true
-    : inject(Router).createUrlTree(['/login'], { queryParams: { redirect: state.url } });
+  return auth.isAuthenticated() ? true : signInFirst(inject(Router), '/login', state.url);
 };
 
 export function requirePermission(permission: string): CanActivateFn {
@@ -15,7 +14,7 @@ export function requirePermission(permission: string): CanActivateFn {
     const auth = inject(AuthStore);
     const router = inject(Router);
     if (!auth.isAuthenticated()) {
-      return router.createUrlTree(['/login'], { queryParams: { redirect: state.url } });
+      return signInFirst(router, '/login', state.url);
     }
     return auth.can(permission) ? true : router.createUrlTree(['/']);
   };
@@ -27,10 +26,15 @@ export function requireBackoffice(permission?: string): CanActivateFn {
     const auth = inject(AuthStore);
     const router = inject(Router);
     if (!auth.isAuthenticated() || auth.scope() !== 'backoffice') {
-      return router.createUrlTree(['/admin/login'], { queryParams: { redirect: state.url } });
+      return signInFirst(router, '/admin/login', state.url);
     }
     return !permission || auth.can(permission) ? true : router.createUrlTree(['/admin']);
   };
+}
+
+function signInFirst(router: Router, loginPage: string, url: string): UrlTree {
+  rememberLinkState(url, router.currentNavigation()?.extras.state);
+  return router.createUrlTree([loginPage], { queryParams: { redirect: url } });
 }
 
 /** Same-origin paths only, so ?redirect= cannot send someone to another site. */
@@ -43,7 +47,7 @@ export const requireOnboarding: CanActivateFn = (route, state) => {
   const auth = inject(AuthStore);
   const router = inject(Router);
   if (!auth.isAuthenticated()) {
-    return router.createUrlTree(['/login'], { queryParams: { redirect: state.url } });
+    return signInFirst(router, '/login', state.url);
   }
   return auth.user()?.onboardingDone
     ? router.parseUrl(safeRedirect(route.queryParamMap.get('redirect')))

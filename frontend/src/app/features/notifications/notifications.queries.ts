@@ -34,8 +34,8 @@ export function injectNotificationMutations() {
   const queryClient = inject(QueryClient);
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: notificationKeys.all });
   return {
-    markRead: injectMutation(() => ({ mutationFn: (id: number) => api.markRead(id), onSuccess })),
+    markRead: injectMutation(() => ({ mutationFn: (id: string) => api.markRead(id), onSuccess })),
     markAllRead: injectMutation(() => ({ mutationFn: () => api.markAllRead(), onSuccess })),
-    dismiss: injectMutation(() => ({ mutationFn: (id: number) => api.dismiss(id), onSuccess })),
+    dismiss: injectMutation(() => ({ mutationFn: (id: string) => api.dismiss(id), onSuccess })),
   };
 }

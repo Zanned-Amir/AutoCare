@@ -36,6 +36,7 @@ import tn.autocare.helpdesk.repository.TicketMessageRepository;
 import tn.autocare.helpdesk.repository.TicketRepository;
 import tn.autocare.shared.exception.AppException;
 import tn.autocare.shared.exception.ErrorCode;
+import tn.autocare.shared.publicid.PublicIds;
 
 /**
  * Agent side (backoffice): queue, assignment, replies and notes, status, priority,
@@ -59,6 +60,8 @@ public class AgentTicketService {
 	private final HelpdeskNotifier notifier;
 
 	private final AuthFacade authFacade;
+
+	private final PublicIds publicIds;
 
 	/** Unassigned active tickets, the closest first-response deadline first. */
 	public List<AgentTicketResponse> listQueue(int size) {
@@ -84,8 +87,9 @@ public class AgentTicketService {
 		else if ("unassigned".equals(assignee)) {
 			spec = spec.and((root, q, cb) -> cb.isNull(root.get("assigneeId")));
 		}
-		else if (StringUtils.hasText(assignee) && assignee.chars().allMatch(Character::isDigit)) {
-			spec = spec.and((root, q, cb) -> cb.equal(root.get("assigneeId"), Long.valueOf(assignee)));
+		else if (StringUtils.hasText(assignee)) {
+			Long agent = publicIds.decode(assignee);
+			spec = spec.and((root, q, cb) -> cb.equal(root.get("assigneeId"), agent));
 		}
 		if (StringUtils.hasText(query)) {
 			String like = "%" + query.trim().toLowerCase() + "%";

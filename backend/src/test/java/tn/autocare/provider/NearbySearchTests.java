@@ -49,9 +49,9 @@ class NearbySearchTests {
 		String tag = UUID.randomUUID().toString().substring(0, 8);
 		String admin = admin();
 		String owner = register();
-		Integer marsa = provider(owner, admin, "Proche " + tag, "Tunis", MARSA);
-		Integer sfax = provider(owner, admin, "Loin " + tag, "Sfax", SFAX);
-		Integer centre = provider(owner, admin, "Centre " + tag, "Sousse", "");
+		String marsa = provider(owner, admin, "Proche " + tag, "Tunis", MARSA);
+		String sfax = provider(owner, admin, "Loin " + tag, "Sfax", SFAX);
+		String centre = provider(owner, admin, "Centre " + tag, "Sousse", "");
 
 		await().atMost(Duration.ofSeconds(10))
 			.untilAsserted(() -> mvc.perform(get("/providers").param("q", tag))
@@ -60,7 +60,7 @@ class NearbySearchTests {
 		// From Tunis city centre: La Marsa is ~13 km away, Sfax ~230 km.
 		String near = body(
 				mvc.perform(get("/providers").param("q", tag).param("lat", "36.8065").param("lng", "10.1815")));
-		List<Integer> order = JsonPath.read(near, "$.content[*].organizationId");
+		List<String> order = JsonPath.read(near, "$.content[*].organizationId");
 		assertThat(order).containsExactly(marsa, centre, sfax);
 		Double distance = JsonPath.read(near, "$.content[0].distanceKm");
 		assertThat(distance).isBetween(10.0, 20.0);
@@ -91,13 +91,13 @@ class NearbySearchTests {
 			.andExpect(jsonPath("$[?(@.name == 'Sfax')].latitude").value(34.7406));
 	}
 
-	private Integer provider(String owner, String admin, String name, String governorate, String location)
+	private String provider(String owner, String admin, String name, String governorate, String location)
 			throws Exception {
-		Integer id = JsonPath.read(body(call(owner, post("/organizations").content(org(name, governorate, location)))
+		String id = JsonPath.read(body(call(owner, post("/organizations").content(org(name, governorate, location)))
 			.andExpect(status().isCreated())), "$.organization.id");
-		List<Integer> services = JsonPath.read(body(mvc.perform(get("/catalog/services"))), "$[*].id");
+		List<String> services = JsonPath.read(body(mvc.perform(get("/catalog/services"))), "$[*].id");
 		call(owner, post("/organizations/" + id + "/services")
-			.content("{\"serviceId\":" + services.getFirst() + ",\"atHome\":false}"));
+			.content("{\"serviceId\":\"" + services.getFirst() + "\",\"atHome\":false}"));
 		call(admin, post("/admin/organizations/" + id + "/approve")).andExpect(status().isOk());
 		return id;
 	}

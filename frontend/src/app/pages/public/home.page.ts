@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { slugify } from '@shared/utils/slug';
 import { serviceIcon } from '@features/catalog/catalog.icons';
 import { injectActiveAutoServicesQuery } from '@features/catalog/catalog.queries';
 import {
@@ -139,7 +140,7 @@ import { LocationStore } from '@store/location.store';
         @for (service of services.data() ?? []; track service.id) {
           <a
             routerLink="/providers"
-            [queryParams]="{ serviceId: service.id }"
+            [queryParams]="{ service: slugify(service.name) }"
             class="group flex flex-col gap-3 rounded-card border border-border-subtle bg-surface p-4 transition hover:-translate-y-0.5 hover:border-primary hover:shadow-card"
           >
             <span
@@ -217,10 +218,11 @@ import { LocationStore } from '@store/location.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePage {
+  protected readonly slugify = slugify;
   protected readonly location = inject(LocationStore);
   protected readonly services = injectActiveAutoServicesQuery();
   protected readonly places = injectGovernorateLocationsQuery();
-  protected readonly serviceId = signal<number | null>(null);
+  protected readonly serviceId = signal<string | null>(null);
   private readonly router = inject(Router);
   /** The map shows every visible provider, nearest first once a position is known. */
   private readonly providers = injectProviderSearchQuery(() => ({
@@ -266,9 +268,8 @@ export class HomePage {
     return serviceIcon(name, icon);
   }
 
-  protected toId(value: string): number | null {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
+  protected toId(value: string): string | null {
+    return value || null;
   }
 
   protected choosePlace(name: string): void {
@@ -278,10 +279,13 @@ export class HomePage {
 
   protected find(event: Event): void {
     event.preventDefault();
-    void this.router.navigate(['/providers'], { queryParams: { serviceId: this.serviceId() } });
+    const service = this.services.data()?.find((item) => item.id === this.serviceId());
+    void this.router.navigate(['/providers'], {
+      queryParams: { service: service ? slugify(service.name) : null },
+    });
   }
 
-  protected openProvider(id: number): void {
+  protected openProvider(id: string): void {
     void this.router.navigate(['/providers', id]);
   }
 }

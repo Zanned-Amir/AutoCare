@@ -282,7 +282,7 @@ class AuthAccountFlowTests {
 		assertThat(lastMail("email-changed", newEmail)).isNotNull();
 	}
 
-	private record Session(Long id, String email, String token, Cookie refresh) {
+	private record Session(String id, String email, String token, Cookie refresh) {
 	}
 
 	private Session register() throws Exception {
@@ -330,7 +330,7 @@ class AuthAccountFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer userId = JsonPath.read(created, "$.id");
+		String userId = JsonPath.read(created, "$.id");
 		mvc.perform(post("/admin/users").header("Authorization", admin)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EMAIL_TAKEN"));
@@ -356,8 +356,8 @@ class AuthAccountFlowTests {
 
 	private Session toSession(String email, MvcResult result) throws Exception {
 		String body = result.getResponse().getContentAsString();
-		Integer id = JsonPath.read(body, "$.user.id");
-		return new Session(id.longValue(), email, "Bearer " + JsonPath.read(body, "$.accessToken"),
+		String id = JsonPath.read(body, "$.user.id");
+		return new Session(id, email, "Bearer " + JsonPath.read(body, "$.accessToken"),
 				result.getResponse().getCookie("autocare_refresh") != null
 						? result.getResponse().getCookie("autocare_refresh")
 						: result.getResponse().getCookie("autocare_bo_refresh"));

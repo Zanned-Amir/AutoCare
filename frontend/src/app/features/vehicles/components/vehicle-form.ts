@@ -440,7 +440,7 @@ export class VehicleForm {
     this.pendingPhotos.update((list) => [...list, ...accepted]);
   }
 
-  protected removePhoto(id: string | number): void {
+  protected removePhoto(id: string): void {
     const photo = this.pendingPhotos().find((p) => p.id === id);
     if (photo) URL.revokeObjectURL(photo.url);
     this.pendingPhotos.update((list) => list.filter((p) => p.id !== id));

@@ -26,6 +26,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import tn.autocare.TestAccounts;
 import tn.autocare.TestcontainersConfiguration;
+import tn.autocare.shared.publicid.PublicIds;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -33,6 +34,9 @@ import tn.autocare.TestcontainersConfiguration;
 class ReviewFlowTests {
 
 	static final LocalDate TOMORROW = LocalDate.now(ZoneId.of("Africa/Tunis")).plusDays(1);
+
+	@Autowired
+	PublicIds publicIds;
 
 	@Autowired
 	MockMvc mvc;
@@ -43,20 +47,20 @@ class ReviewFlowTests {
 	@Test
 	void clientReviewsACompletedRequestOnceAndTheProviderReplies() throws Exception {
 		String owner = register("Garage Avis");
-		Integer orgId = createProvider(owner);
-		Integer vidange = catalogServiceId("Vidange");
+		String orgId = createProvider(owner);
+		String vidange = catalogServiceId("Vidange");
 		call(owner, post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":false}")).andExpect(status().isCreated());
 		String client = register("Sami Ben Ali");
-		Integer vehicle = JsonPath.read(body(call(client, post("/vehicles").content(
+		String vehicle = JsonPath.read(body(call(client, post("/vehicles").content(
 				"{\"brand\":\"Peugeot\",\"model\":\"208\",\"year\":2021,\"fuelType\":\"ESSENCE\",\"mileage\":80000}"))),
 				"$.id");
-		Integer requestId = JsonPath.read(
-				body(call(client,
-						post("/service-requests").content("{\"organizationId\":" + orgId + ",\"serviceId\":" + vidange
-								+ ",\"vehicleId\":" + vehicle + ",\"desiredDate\":\"" + TOMORROW
-								+ "\",\"locationType\":\"AT_PROVIDER\"}"))),
-				"$.id");
+		String requestId = JsonPath
+			.read(body(call(client,
+					post("/service-requests").content("{\"organizationId\":\"" + orgId + "\",\"serviceId\":\"" + vidange
+							+ "\",\"vehicleId\":\"" + vehicle + "\",\"desiredDate\":\"" + TOMORROW
+							+ "\",\"locationType\":\"AT_PROVIDER\"}"))),
+					"$.id");
 		String review = "/service-requests/" + requestId + "/review";
 
 		call(client, post(review).content("{\"rating\":5}")).andExpect(status().isForbidden())
@@ -68,7 +72,7 @@ class ReviewFlowTests {
 
 		call(client, get(review)).andExpect(status().isNoContent());
 		call(client, post(review).content("{\"rating\":6}")).andExpect(status().isBadRequest());
-		Integer reviewId = JsonPath
+		String reviewId = JsonPath
 			.read(body(call(client, post(review).content("{\"rating\":4,\"comment\":\"Rapide et propre.\"}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.authorName").value("Sami A."))), "$.id");
@@ -90,22 +94,23 @@ class ReviewFlowTests {
 			.andExpect(jsonPath("$.average").value(4.0))
 			.andExpect(jsonPath("$.count").value(1))
 			.andExpect(jsonPath("$.byRating.4").value(1));
-		mvc.perform(get("/providers/ratings?organizationIds=" + orgId + ",999999"))
+		String unrated = publicIds.encode(999999);
+		mvc.perform(get("/providers/ratings?organizationIds=" + orgId + "," + unrated))
 			.andExpect(jsonPath("$['" + orgId + "'].average").value(4.0))
-			.andExpect(jsonPath("$['999999']").doesNotExist());
+			.andExpect(jsonPath("$['" + unrated + "']").doesNotExist());
 	}
 
-	private Integer createProvider(String owner) throws Exception {
+	private String createProvider(String owner) throws Exception {
 		String org = body(call(owner, post("/organizations").content("{\"name\":\"Garage "
 				+ UUID.randomUUID().toString().substring(0, 6)
 				+ "\",\"type\":\"PROVIDER\",\"phone\":\"71000000\",\"governorate\":\"Tunis\",\"city\":\"La Marsa\"}")));
-		Integer orgId = JsonPath.read(org, "$.organization.id");
+		String orgId = JsonPath.read(org, "$.organization.id");
 		call(admin(), post("/admin/organizations/" + orgId + "/approve")).andExpect(status().isOk());
 		return orgId;
 	}
 
-	private Integer catalogServiceId(String name) throws Exception {
-		List<Integer> ids = JsonPath.read(body(mvc.perform(get("/catalog/services"))),
+	private String catalogServiceId(String name) throws Exception {
+		List<String> ids = JsonPath.read(body(mvc.perform(get("/catalog/services"))),
 				"$[?(@.name == '" + name + "')].id");
 		return ids.getFirst();
 	}

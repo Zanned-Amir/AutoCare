@@ -150,7 +150,7 @@ class HelpdeskFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer orgId = JsonPath.read(org, "$.organization.id");
+		String orgId = JsonPath.read(org, "$.organization.id");
 		String base = "/organizations/" + orgId + "/helpdesk/tickets";
 		call(owner, post(base).content(TICKET.replace("SERVICE_REQUEST\",\"ref", "BILLING\",\"ref")))
 			.andExpect(status().isCreated());
@@ -173,13 +173,14 @@ class HelpdeskFlowTests {
 			.andExpect(status().isForbidden());
 
 		String id = createTicket(register());
-		call(agent, post("/admin/helpdesk/tickets/" + id + "/assign").content("{\"agentId\":" + future.id() + "}"))
+		call(agent, post("/admin/helpdesk/tickets/" + id + "/assign").content("{\"agentId\":\"" + future.id() + "\"}"))
 			.andExpect(jsonPath("$.assigneeId").value(future.id()));
-		call(agent, post("/admin/helpdesk/tickets/" + id + "/assign").content("{\"agentId\":" + register().id() + "}"))
+		call(agent,
+				post("/admin/helpdesk/tickets/" + id + "/assign").content("{\"agentId\":\"" + register().id() + "\"}"))
 			.andExpect(jsonPath("$.code").value("TICKET_ASSIGNEE_INVALID"));
 	}
 
-	private record Session(Long id, String email, String token) {
+	private record Session(String id, String email, String token) {
 	}
 
 	private String createTicket(Session customer) throws Exception {
@@ -215,8 +216,8 @@ class HelpdeskFlowTests {
 	}
 
 	private static Session toSession(String email, String body) {
-		Integer id = JsonPath.read(body, "$.user.id");
-		return new Session(id.longValue(), email, "Bearer " + JsonPath.read(body, "$.accessToken"));
+		String id = JsonPath.read(body, "$.user.id");
+		return new Session(id, email, "Bearer " + JsonPath.read(body, "$.accessToken"));
 	}
 
 	private ResultActions call(Session session, MockHttpServletRequestBuilder request) throws Exception {

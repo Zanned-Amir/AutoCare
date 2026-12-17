@@ -101,6 +101,9 @@ autocare:
       refresh-token-ttl: 30d
       # Staff sessions are short: a stolen backoffice cookie stops working the same day.
       backoffice-refresh-token-ttl: 12h
+    # Encrypts the record ids shown outside the API. Empty: derived from the JWT secret.
+    public-id:
+      secret: ${PUBLIC_ID_SECRET:}
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
     cookie-secure: ${COOKIE_SECURE:false}

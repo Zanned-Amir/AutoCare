@@ -9,7 +9,7 @@ export type Urgency = (typeof URGENCIES)[number];
 export type ConditionOperator = 'EQUALS' | 'INCLUDES' | 'AT_LEAST' | 'AT_MOST';
 
 export interface Symptom {
-  id: number;
+  id: string;
   label: string;
   description: string | null;
   position: number;
@@ -17,8 +17,8 @@ export interface Symptom {
 }
 
 export interface Question {
-  id: number;
-  symptomId: number;
+  id: string;
+  symptomId: string;
   text: string;
   answerType: AnswerType;
   options: string[];
@@ -26,20 +26,20 @@ export interface Question {
 }
 
 export interface RuleCondition {
-  questionId: number;
+  questionId: string;
   operator: ConditionOperator;
   value: string;
 }
 
 export interface Rule {
-  id: number;
-  symptomId: number;
+  id: string;
+  symptomId: string;
   name: string;
   conditions: RuleCondition[];
   priority: number;
   possibleCause: string;
   recommendation: string;
-  serviceId: number | null;
+  serviceId: string | null;
   serviceName: string | null;
   urgency: Urgency;
 }
@@ -54,15 +54,15 @@ export interface SymptomFlow {
 export type AnswerValue = boolean | string | string[] | number;
 
 export interface DiagnosticResult {
-  id: number;
-  symptomId: number;
+  id: string;
+  symptomId: string;
   symptomLabel: string | null;
-  vehicleId: number | null;
+  vehicleId: string | null;
   matched: boolean;
   possibleCause: string | null;
   recommendation: string | null;
   urgency: Urgency | null;
-  suggestedService: { id: number; name: string } | null;
+  suggestedService: { id: string; name: string } | null;
   createdAt: string;
 }
 

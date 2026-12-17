@@ -11,8 +11,8 @@ export const fuelTypeLabels: Record<FuelType, string> = {
 
 /** Mirrors the backend VehicleDto. */
 export interface Vehicle {
-  id: number;
-  ownerId: number;
+  id: string;
+  ownerId: string;
   brand: string;
   model: string;
   year: number;

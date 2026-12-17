@@ -273,7 +273,7 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminOrganizationsPage {
-  protected readonly documentsFor = signal<number | null>(null);
+  protected readonly documentsFor = signal<string | null>(null);
   protected readonly documents = injectOrganizationDocumentsForReviewQuery(() =>
     this.documentsFor(),
   );
@@ -383,7 +383,7 @@ export class AdminOrganizationsPage {
     );
   }
 
-  private run(id: number, action: 'approve' | 'suspend'): void {
+  private run(id: string, action: 'approve' | 'suspend'): void {
     this.actionError.set(null);
     this.moderate.mutate(
       { id, action },

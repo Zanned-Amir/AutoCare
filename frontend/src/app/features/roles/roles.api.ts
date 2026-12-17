@@ -24,11 +24,11 @@ export class RolesApi {
     return firstValueFrom(this.http.get<Role[]>(this.baseUrl));
   }
 
-  getRole(id: number): Promise<Role> {
+  getRole(id: string): Promise<Role> {
     return firstValueFrom(this.http.get<Role>(`${this.baseUrl}/${id}`));
   }
 
-  saveRole(id: number | null, value: RoleValue): Promise<Role> {
+  saveRole(id: string | null, value: RoleValue): Promise<Role> {
     return firstValueFrom(
       id === null
         ? this.http.post<Role>(this.baseUrl, toBody(value))
@@ -37,7 +37,7 @@ export class RolesApi {
   }
 
   /** Members of the role move to `replacementRoleId` (required when it has any). */
-  deleteRole(id: number, replacementRoleId: number | null): Promise<void> {
+  deleteRole(id: string, replacementRoleId: string | null): Promise<void> {
     let params = new HttpParams();
     if (replacementRoleId !== null) params = params.set('replacementRoleId', replacementRoleId);
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`, { params }));

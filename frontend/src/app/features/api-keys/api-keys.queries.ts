@@ -20,7 +20,7 @@ export function injectApiCapabilitiesQuery() {
   }));
 }
 
-export function injectApiKeyUsageQuery(id: () => number | null) {
+export function injectApiKeyUsageQuery(id: () => string | null) {
   const api = inject(ApiKeysApi);
   return injectQuery(() => ({
     queryKey: [...keys.all, 'usage', id()],
@@ -36,13 +36,13 @@ export function injectApiKeyMutations() {
   return {
     create: injectMutation(() => ({ mutationFn: (v: NewApiKey) => api.create(v), onSuccess })),
     setStatus: injectMutation(() => ({
-      mutationFn: (v: { id: number; status: 'ACTIVE' | 'DISABLED' }) =>
+      mutationFn: (v: { id: string; status: 'ACTIVE' | 'DISABLED' }) =>
         api.setStatus(v.id, v.status),
       onSuccess,
     })),
-    rotate: injectMutation(() => ({ mutationFn: (id: number) => api.rotate(id), onSuccess })),
+    rotate: injectMutation(() => ({ mutationFn: (id: string) => api.rotate(id), onSuccess })),
     revoke: injectMutation(() => ({
-      mutationFn: (v: { id: number; reason: string }) => api.revoke(v.id, v.reason),
+      mutationFn: (v: { id: string; reason: string }) => api.revoke(v.id, v.reason),
       onSuccess,
     })),
   };

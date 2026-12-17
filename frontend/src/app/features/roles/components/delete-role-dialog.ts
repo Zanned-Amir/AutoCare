@@ -79,13 +79,13 @@ export class DeleteRoleDialog {
   readonly roles = input<Role[]>([]);
   readonly busy = input(false);
   readonly error = input<string | null>(null);
-  readonly confirmed = output<number | null>();
+  readonly confirmed = output<string | null>();
   readonly cancelled = output<void>();
 
   protected readonly others = computed(() =>
     this.roles().filter((role) => role.id !== this.role()?.id),
   );
-  protected readonly replacement = linkedSignal<number | null>(
+  protected readonly replacement = linkedSignal<string | null>(
     () => this.others().find((role) => role.name === 'USER')?.id ?? this.others()[0]?.id ?? null,
   );
   protected readonly canConfirm = computed(

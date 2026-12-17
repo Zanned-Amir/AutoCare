@@ -44,14 +44,14 @@ export class ProvidersApi {
     );
   }
 
-  getProviderProfile(organizationId: number): Promise<ProviderSearchResult> {
+  getProviderProfile(organizationId: string): Promise<ProviderSearchResult> {
     return firstValueFrom(
       this.http.get<ProviderSearchResult>(`${API_URL}/providers/${organizationId}`),
     );
   }
 
   /** Backoffice organization page. */
-  listOrganizationServicesAdmin(organizationId: number): Promise<ProviderService[]> {
+  listOrganizationServicesAdmin(organizationId: string): Promise<ProviderService[]> {
     return firstValueFrom(
       this.http.get<ProviderService[]>(`${API_URL}/admin/organizations/${organizationId}/services`),
     );
@@ -64,19 +64,19 @@ export class ProvidersApi {
     );
   }
 
-  listProviderServices(organizationId: number): Promise<ProviderService[]> {
+  listProviderServices(organizationId: string): Promise<ProviderService[]> {
     return firstValueFrom(
       this.http.get<ProviderService[]>(`${API_URL}/organizations/${organizationId}/services`),
     );
   }
 
   offerProviderService(
-    organizationId: number,
+    organizationId: string,
     value: ProviderServiceFormValue,
   ): Promise<ProviderService> {
     return firstValueFrom(
       this.http.post<ProviderService>(`${API_URL}/organizations/${organizationId}/services`, {
-        serviceId: Number(value.serviceId),
+        serviceId: value.serviceId,
         atHome: value.atHome,
         indicativePrice: toPriceBody(value.indicativePrice),
       }),
@@ -84,8 +84,8 @@ export class ProvidersApi {
   }
 
   updateProviderService(
-    organizationId: number,
-    id: number,
+    organizationId: string,
+    id: string,
     value: ProviderServiceFormValue,
   ): Promise<ProviderService> {
     return firstValueFrom(
@@ -96,7 +96,7 @@ export class ProvidersApi {
     );
   }
 
-  removeProviderService(organizationId: number, id: number): Promise<void> {
+  removeProviderService(organizationId: string, id: string): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${API_URL}/organizations/${organizationId}/services/${id}`),
     );

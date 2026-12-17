@@ -248,7 +248,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                   </div>
                   <a
                     routerLink="/admin/requests"
-                    [queryParams]="{ organizationId: current.id }"
+                    [state]="{ organizationId: current.id }"
                     class="text-body-sm font-semibold text-primary"
                     >Tout voir</a
                   >
@@ -296,7 +296,7 @@ export class AdminOrganizationDetailPage {
   /** Route param, bound by withComponentInputBinding(). */
   readonly organizationId = input.required<string>();
 
-  private readonly id = computed(() => Number(this.organizationId()));
+  private readonly id = computed(() => this.organizationId());
   protected readonly organization = injectAdminOrganizationQuery(() => this.id());
   private readonly auth = inject(AuthStore);
   protected readonly services = injectAdminOrganizationServicesQuery(() => this.id());

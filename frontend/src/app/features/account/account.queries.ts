@@ -69,7 +69,7 @@ export function injectSessionMutations() {
   };
   return {
     revoke: injectMutation(() => ({
-      mutationFn: (id: number) => api.revokeSession(id),
+      mutationFn: (id: string) => api.revokeSession(id),
       onSuccess,
     })),
     revokeOthers: injectMutation(() => ({

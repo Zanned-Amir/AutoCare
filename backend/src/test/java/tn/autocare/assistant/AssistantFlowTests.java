@@ -24,6 +24,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import tn.autocare.TestcontainersConfiguration;
 import tn.autocare.assistant.service.AssistantService;
+import tn.autocare.shared.publicid.PublicIds;
 
 /**
  * The assistant is off in tests (no Kafka, no ai-service): the chat refuses cleanly, and
@@ -34,6 +35,9 @@ import tn.autocare.assistant.service.AssistantService;
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class AssistantFlowTests {
+
+	@Autowired
+	PublicIds publicIds;
 
 	@Autowired
 	MockMvc mvc;
@@ -57,8 +61,8 @@ class AssistantFlowTests {
 		Long userId = userId(client);
 		String vehicle = "{\"brand\":\"Renault\",\"model\":\"Clio\",\"year\":2019,\"fuelType\":\"ESSENCE\","
 				+ "\"mileage\":61000}";
-		Long vehicleId = ((Integer) JsonPath.read(body(call(client, post("/vehicles").content(vehicle))), "$.id"))
-			.longValue();
+		Long vehicleId = publicIds
+			.decode(JsonPath.read(body(call(client, post("/vehicles").content(vehicle))), "$.id"));
 		String stranger = register("Autre Suggestion");
 
 		assistantService.publishAssistantMaintenanceSuggestion(userId(stranger), vehicleId, 61000, 11000);
@@ -68,12 +72,12 @@ class AssistantFlowTests {
 			.untilAsserted(() -> call(client, get("/notifications"))
 				.andExpect(jsonPath("$.content[0].type").value("ASSISTANT_MAINTENANCE_SUGGESTED"))
 				.andExpect(jsonPath("$.content[0].body").value(containsString("Renault Clio")))
-				.andExpect(jsonPath("$.content[0].resourceId").value(vehicleId.intValue())));
+				.andExpect(jsonPath("$.content[0].resourceId").value(publicIds.encode(vehicleId))));
 		call(stranger, get("/notifications")).andExpect(jsonPath("$.page.totalElements").value(0));
 	}
 
 	private Long userId(String token) throws Exception {
-		return ((Integer) JsonPath.read(body(call(token, get("/me"))), "$.id")).longValue();
+		return publicIds.decode(JsonPath.read(body(call(token, get("/me"))), "$.id"));
 	}
 
 	private ResultActions call(String token, MockHttpServletRequestBuilder request) throws Exception {

@@ -162,10 +162,10 @@ const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServiceRequestForm {
-  readonly organizationId = input.required<number>();
+  readonly organizationId = input.required<string>();
   readonly services = input.required<ProviderService[]>();
-  readonly initialServiceId = input<number | null>(null);
-  readonly diagnosticId = input<number | null>(null);
+  readonly initialServiceId = input<string | null>(null);
+  readonly diagnosticId = input<string | null>(null);
   readonly sent = output<ServiceRequest>();
 
   protected readonly inputClasses = inputClasses;

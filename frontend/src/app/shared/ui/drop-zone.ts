@@ -5,7 +5,7 @@ import { Icon } from './icon';
 
 /** A file chosen in the drop zone or already stored; `url` is a preview or a signed link. */
 export interface DropZoneItem {
-  id: string | number;
+  id: string;
   name: string;
   url: string | null;
   /** Images show as a thumbnail, other files (PDF) as a row with their name. */

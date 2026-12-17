@@ -267,7 +267,7 @@ const toValue = (reminder: MaintenanceReminder | null): MaintenanceReminderValue
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaintenanceReminders {
-  readonly vehicleId = input.required<number>();
+  readonly vehicleId = input.required<string>();
   readonly currentMileage = input(0);
 
   protected readonly today = today();

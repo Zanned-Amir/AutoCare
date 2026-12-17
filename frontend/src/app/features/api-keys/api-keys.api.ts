@@ -16,21 +16,21 @@ export class ApiKeysApi {
   list(): Promise<Page<ApiKey>> {
     return firstValueFrom(this.http.get<Page<ApiKey>>(this.base));
   }
-  usage(id: number): Promise<ApiKeyUsage[]> {
+  usage(id: string): Promise<ApiKeyUsage[]> {
     return firstValueFrom(this.http.get<ApiKeyUsage[]>(`${this.base}/${id}/usage`));
   }
   create(value: NewApiKey): Promise<{ apiKey: ApiKey; key: string }> {
     return firstValueFrom(this.http.post<{ apiKey: ApiKey; key: string }>(this.base, value));
   }
-  setStatus(id: number, status: 'ACTIVE' | 'DISABLED'): Promise<ApiKey> {
+  setStatus(id: string, status: 'ACTIVE' | 'DISABLED'): Promise<ApiKey> {
     return firstValueFrom(this.http.patch<ApiKey>(`${this.base}/${id}/status`, { status }));
   }
-  rotate(id: number): Promise<{ apiKey: ApiKey; key: string }> {
+  rotate(id: string): Promise<{ apiKey: ApiKey; key: string }> {
     return firstValueFrom(
       this.http.post<{ apiKey: ApiKey; key: string }>(`${this.base}/${id}/rotate`, null),
     );
   }
-  revoke(id: number, reason: string): Promise<ApiKey> {
+  revoke(id: string, reason: string): Promise<ApiKey> {
     return firstValueFrom(this.http.post<ApiKey>(`${this.base}/${id}/revoke`, { reason }));
   }
 }

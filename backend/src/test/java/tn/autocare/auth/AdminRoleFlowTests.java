@@ -48,7 +48,7 @@ class AdminRoleFlowTests {
 
 		call(admin, post("/admin/roles").content(role.replace("service:*\",\"service:*", "bad perm")))
 			.andExpect(status().isBadRequest());
-		Integer roleId = JsonPath
+		String roleId = JsonPath
 			.read(body(call(admin, post("/admin/roles").content(role)).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.permissions.length()").value(1))
 				.andExpect(jsonPath("$.system").value(false))), "$.id");
@@ -56,7 +56,7 @@ class AdminRoleFlowTests {
 
 		String email = UUID.randomUUID() + "@example.com";
 		String user = register(email, "Staff Catalogue");
-		Integer userId = JsonPath.read(body(call(user, get("/me"))), "$.id");
+		String userId = JsonPath.read(body(call(user, get("/me"))), "$.id");
 		call(admin, put("/admin/users/" + userId + "/roles").content("{\"roles\":[\"USER\",\"" + key + "\"]}"))
 			.andExpect(status().isOk());
 		call(admin, get("/admin/roles/" + roleId)).andExpect(jsonPath("$.memberCount").value(1));
@@ -75,7 +75,7 @@ class AdminRoleFlowTests {
 		call(staff, get("/admin/organizations")).andExpect(status().isForbidden());
 		call(staff, get("/admin/roles")).andExpect(status().isForbidden());
 
-		Integer adminRoleId = roleId("ADMIN", admin);
+		String adminRoleId = roleId("ADMIN", admin);
 		call(admin,
 				put("/admin/roles/" + adminRoleId).content(
 						"{\"name\":\"ADMIN\",\"label\":\"Admin\",\"permissions\":[\"user:read\"],\"backoffice\":true}"))
@@ -93,8 +93,8 @@ class AdminRoleFlowTests {
 				.andExpect(jsonPath("$.content.length()").value(3)));
 	}
 
-	private Integer roleId(String name, String admin) throws Exception {
-		List<Integer> ids = JsonPath.read(body(call(admin, get("/admin/roles"))), "$[?(@.name == '" + name + "')].id");
+	private String roleId(String name, String admin) throws Exception {
+		List<String> ids = JsonPath.read(body(call(admin, get("/admin/roles"))), "$[?(@.name == '" + name + "')].id");
 		return ids.getFirst();
 	}
 

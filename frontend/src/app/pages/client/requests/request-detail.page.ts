@@ -234,12 +234,12 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full' });
 export class RequestDetailPage {
   readonly requestId = input.required<string>();
 
-  protected readonly data = injectMyRequestQuery(() => Number(this.requestId()));
+  protected readonly data = injectMyRequestQuery(() => this.requestId());
   protected readonly cancel = injectCancelRequestMutation();
   protected readonly quoteAnswer = injectQuoteAnswerMutations();
   protected readonly formatMoney = formatMoney;
   protected readonly myReview = injectMyReviewQuery(
-    () => Number(this.requestId()),
+    () => this.requestId(),
     () => this.data.request.data()?.status === 'COMPLETED',
   );
   protected readonly locationLabels = locationLabels;
@@ -249,7 +249,7 @@ export class RequestDetailPage {
   protected readonly reason = signal('');
   protected readonly error = signal<string | null>(null);
 
-  protected cancelRequest(id: number): void {
+  protected cancelRequest(id: string): void {
     this.error.set(null);
     this.cancel.mutate(
       { id, reason: this.reason() },
@@ -264,7 +264,7 @@ export class RequestDetailPage {
     return dateFormat.format(new Date(value + 'T00:00:00'));
   }
 
-  protected answerQuote(id: number, accept: boolean): void {
+  protected answerQuote(id: string, accept: boolean): void {
     this.error.set(null);
     (accept ? this.quoteAnswer.accept : this.quoteAnswer.decline)
       .mutateAsync(id)

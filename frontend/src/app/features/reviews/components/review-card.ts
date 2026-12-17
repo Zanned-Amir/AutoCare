@@ -90,7 +90,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 export class ReviewCard {
   readonly review = input.required<Review>();
   readonly replyable = input(false, { transform: booleanAttribute });
-  readonly organizationId = input(0);
+  readonly organizationId = input('');
 
   protected readonly inputClasses = inputClasses;
   protected readonly editing = signal(false);

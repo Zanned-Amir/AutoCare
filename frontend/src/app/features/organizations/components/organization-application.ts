@@ -43,13 +43,11 @@ const STEPS = ['Activité', 'Coordonnées', 'Emplacement', 'Services', 'Photos',
 
 /** A file chosen in the browser, sent once the organization exists. */
 interface StagedFile {
-  id: number;
+  id: string;
   file: File;
   /** Object URL for an image preview. */
   url: string | null;
 }
-
-let nextStagedId = 1;
 
 /** Form fields checked before leaving each step; services and documents are checked apart. */
 const STEP_FIELDS: (keyof OrganizationFormValue)[][] = [
@@ -545,14 +543,14 @@ export class OrganizationApplication {
   );
 
   protected readonly step = signal(0);
-  protected readonly serviceIds = signal<number[]>([]);
-  protected readonly atHome = signal<number[]>([]);
+  protected readonly serviceIds = signal<string[]>([]);
+  protected readonly atHome = signal<string[]>([]);
   protected readonly certified = signal(false);
   protected readonly sending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly locateError = signal<string | null>(null);
 
-  private readonly createdId = signal(0);
+  private readonly createdId = signal('');
   private readonly saveOrganization = injectSaveOrganizationMutation();
   private readonly offer = injectProviderServiceMutations(() => this.createdId());
   private readonly fileMutations = injectOrganizationFileMutations(() => this.createdId());
@@ -595,13 +593,13 @@ export class OrganizationApplication {
     this.documents.update((list) => [...list, ...files.slice(0, 10 - list.length).map(stage)]);
   }
 
-  protected removeStaged(list: WritableSignal<StagedFile[]>, id: string | number): void {
+  protected removeStaged(list: WritableSignal<StagedFile[]>, id: string): void {
     const removed = list().find((staged) => staged.id === id);
     if (removed?.url) URL.revokeObjectURL(removed.url);
     list.update((items) => items.filter((staged) => staged.id !== id));
   }
 
-  protected readonly serviceOptions = computed<MultiSelectOption<number>[]>(() =>
+  protected readonly serviceOptions = computed<MultiSelectOption<string>[]>(() =>
     (this.services.data() ?? []).map((service) => ({ value: service.id, label: service.name })),
   );
   protected readonly pin = computed<MapPoint | null>(() => {
@@ -622,7 +620,7 @@ export class OrganizationApplication {
     [this.model().address, this.placeLine()].filter((part) => part.trim()).join(', '),
   );
 
-  protected removeService(id: number): void {
+  protected removeService(id: string): void {
     this.setServices(this.serviceIds().filter((s) => s !== id));
   }
 
@@ -639,17 +637,17 @@ export class OrganizationApplication {
     this.model.update((value) => ({ ...value, type }));
   }
 
-  protected serviceName(id: number): string {
+  protected serviceName(id: string): string {
     return this.serviceOptions().find((option) => option.value === id)?.label ?? `Service ${id}`;
   }
 
-  protected setServices(ids: number[]): void {
+  protected setServices(ids: string[]): void {
     this.error.set(null);
     this.serviceIds.set(ids);
     this.atHome.update((list) => list.filter((id) => ids.includes(id)));
   }
 
-  protected toggleAtHome(id: number): void {
+  protected toggleAtHome(id: string): void {
     this.atHome.update((list) =>
       list.includes(id) ? list.filter((s) => s !== id) : [...list, id],
     );
@@ -784,7 +782,7 @@ export class OrganizationApplication {
 
 function stage(file: File): StagedFile {
   return {
-    id: nextStagedId++,
+    id: crypto.randomUUID(),
     file,
     url: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
   };

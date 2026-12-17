@@ -86,8 +86,8 @@ const timeFormat = new Intl.DateTimeFormat('fr-TN', {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequestChat {
-  readonly requestId = input.required<number>();
-  readonly organizationId = input<number | null>(null);
+  readonly requestId = input.required<string>();
+  readonly organizationId = input<string | null>(null);
   readonly closed = input(false);
 
   protected readonly messages = injectRequestMessagesQuery(

@@ -82,7 +82,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', {
 })
 export class AuditTrail {
   readonly targetType = input.required<AuditTargetType>();
-  readonly targetId = input.required<number>();
+  readonly targetId = input.required<string>();
 
   protected readonly pageIndex = signal(0);
   protected readonly trail = injectAuditTrailQuery(() => ({

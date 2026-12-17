@@ -213,7 +213,7 @@ function defaultCondition(question: Question): RuleCondition {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RuleForm {
-  readonly symptomId = input.required<number>();
+  readonly symptomId = input.required<string>();
   readonly questions = input.required<Question[]>();
   readonly rule = input<Rule | null>(null);
   readonly saved = output<void>();
@@ -264,7 +264,7 @@ export class RuleForm {
   }
 
   protected changeQuestion(index: number, questionId: string): void {
-    const question = this.questions().find((q) => q.id === Number(questionId));
+    const question = this.questions().find((q) => q.id === questionId);
     if (question)
       this.conditions.update((list) =>
         list.map((c, i) => (i === index ? defaultCondition(question) : c)),
@@ -287,7 +287,7 @@ export class RuleForm {
             priority: value.priority,
             possibleCause: value.possibleCause,
             recommendation: value.recommendation,
-            serviceId: value.serviceId ? Number(value.serviceId) : null,
+            serviceId: value.serviceId ? value.serviceId : null,
             urgency: value.urgency,
             conditions: this.conditions(),
           },

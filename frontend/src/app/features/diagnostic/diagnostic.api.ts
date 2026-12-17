@@ -37,7 +37,7 @@ export class DiagnosticApi {
   listSymptoms(): Promise<Symptom[]> {
     return firstValueFrom(this.http.get<Symptom[]>(`${this.base}/symptoms`));
   }
-  getSymptomQuestions(symptomId: number): Promise<{ symptom: Symptom; questions: Question[] }> {
+  getSymptomQuestions(symptomId: string): Promise<{ symptom: Symptom; questions: Question[] }> {
     return firstValueFrom(
       this.http.get<{ symptom: Symptom; questions: Question[] }>(
         `${this.base}/symptoms/${symptomId}`,
@@ -45,9 +45,9 @@ export class DiagnosticApi {
     );
   }
   runDiagnostic(
-    symptomId: number,
-    vehicleId: number | null,
-    answers: Record<number, AnswerValue>,
+    symptomId: string,
+    vehicleId: string | null,
+    answers: Record<string, AnswerValue>,
   ): Promise<DiagnosticResult> {
     return firstValueFrom(
       this.http.post<DiagnosticResult>(this.base, { symptomId, vehicleId, answers }),
@@ -61,17 +61,17 @@ export class DiagnosticApi {
   listAllSymptoms(): Promise<Symptom[]> {
     return firstValueFrom(this.http.get<Symptom[]>(this.admin));
   }
-  getSymptomFlow(symptomId: number): Promise<SymptomFlow> {
+  getSymptomFlow(symptomId: string): Promise<SymptomFlow> {
     return firstValueFrom(this.http.get<SymptomFlow>(`${this.admin}/${symptomId}`));
   }
-  saveSymptom(id: number | null, body: SymptomBody): Promise<Symptom> {
+  saveSymptom(id: string | null, body: SymptomBody): Promise<Symptom> {
     return firstValueFrom(
       id === null
         ? this.http.post<Symptom>(this.admin, body)
         : this.http.put<Symptom>(`${this.admin}/${id}`, body),
     );
   }
-  saveQuestion(symptomId: number, id: number | null, body: QuestionBody): Promise<Question> {
+  saveQuestion(symptomId: string, id: string | null, body: QuestionBody): Promise<Question> {
     const url = `${this.admin}/${symptomId}/questions`;
     return firstValueFrom(
       id === null
@@ -79,16 +79,16 @@ export class DiagnosticApi {
         : this.http.put<Question>(`${url}/${id}`, body),
     );
   }
-  deleteQuestion(symptomId: number, id: number): Promise<void> {
+  deleteQuestion(symptomId: string, id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.admin}/${symptomId}/questions/${id}`));
   }
-  saveRule(symptomId: number, id: number | null, body: RuleBody): Promise<Rule> {
+  saveRule(symptomId: string, id: string | null, body: RuleBody): Promise<Rule> {
     const url = `${this.admin}/${symptomId}/rules`;
     return firstValueFrom(
       id === null ? this.http.post<Rule>(url, body) : this.http.put<Rule>(`${url}/${id}`, body),
     );
   }
-  deleteRule(symptomId: number, id: number): Promise<void> {
+  deleteRule(symptomId: string, id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.admin}/${symptomId}/rules/${id}`));
   }
 }

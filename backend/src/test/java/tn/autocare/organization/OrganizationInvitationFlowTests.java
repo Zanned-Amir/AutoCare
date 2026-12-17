@@ -97,7 +97,7 @@ class OrganizationInvitationFlowTests {
 		String created = call(owner, post(org + "/invitations").content(body)).andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer invitationId = JsonPath.read(created, "$.id");
+		String invitationId = JsonPath.read(created, "$.id");
 		String token = lastInvitationToken(invitee.email());
 
 		call(invitee, delete(org + "/invitations/" + invitationId)).andExpect(status().isForbidden());

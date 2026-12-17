@@ -198,7 +198,7 @@ export class AdminCatalogPage {
     return this.auth.can(CatalogPermissions.SERVICE_MANAGE);
   }
 
-  protected providerCount(serviceId: number): number {
+  protected providerCount(serviceId: string): number {
     return this.providerCounts.data()?.[serviceId] ?? 0;
   }
 

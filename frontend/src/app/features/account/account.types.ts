@@ -1,6 +1,6 @@
 /** Mirrors the backend SessionResponse. */
 export interface UserSession {
-  id: number;
+  id: string;
   device: string;
   ipAddress: string | null;
   startedAt: string;

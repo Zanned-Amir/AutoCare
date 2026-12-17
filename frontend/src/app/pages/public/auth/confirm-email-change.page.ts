@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { injectHideQuery } from '@core/navigation/link-state';
 import { problemMessage } from '@core/api/api';
 import { injectConfirmEmailTokenMutation } from '@features/auth/auth.queries';
 import { Button, Icon, Spinner } from '@shared/ui';
@@ -39,6 +40,7 @@ import { Button, Icon, Spinner } from '@shared/ui';
 export class ConfirmEmailChangePage implements OnInit {
   /** ?token= from the e-mail link, bound by withComponentInputBinding(). */
   readonly token = input<string>();
+  private readonly hideToken = injectHideQuery();
   protected readonly confirm = injectConfirmEmailTokenMutation('change');
   protected readonly error = signal(
     'Ce lien est incomplet. Demandez-en un nouveau depuis votre compte.',
@@ -47,6 +49,7 @@ export class ConfirmEmailChangePage implements OnInit {
   ngOnInit(): void {
     const token = this.token();
     if (!token) return;
+    this.hideToken();
     this.confirm.mutate(token, {
       onError: (error) => this.error.set(problemMessage(error, 'Confirmation impossible')),
     });

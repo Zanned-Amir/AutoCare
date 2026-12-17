@@ -15,7 +15,7 @@ import { ProviderSearchResult } from '../providers.types';
   template: `
     <a
       [routerLink]="['/providers', provider().organizationId]"
-      [queryParams]="{ diagnosticId: diagnosticId() }"
+      [state]="{ diagnosticId: diagnosticId() }"
       [class]="cardClass()"
     >
       <span
@@ -79,7 +79,7 @@ export class ProviderCard {
   /** From the review module, fetched for the whole page of results. */
   readonly rating = input<RatingSummary | null>(null);
   /** When the search filters on a service, show it first. */
-  readonly highlightServiceId = input<number | null>(null);
+  readonly highlightServiceId = input<string | null>(null);
   /** Carried to the profile so the request can link the diagnostic. */
   readonly diagnosticId = input<string | null>(null);
   readonly active = input(false);
@@ -109,7 +109,7 @@ export class ProviderCard {
     ),
   );
 
-  protected chipClass(serviceId: number): string {
+  protected chipClass(serviceId: string): string {
     return cn(
       'rounded-full px-2 py-0.5 text-caption',
       serviceId === this.highlightServiceId()

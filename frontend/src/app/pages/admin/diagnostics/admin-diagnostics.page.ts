@@ -271,24 +271,24 @@ export class AdminDiagnosticsPage {
   protected readonly operatorText = operatorText;
   protected readonly symptoms = injectAdminSymptomsQuery();
   /** First symptom by default; keeps the choice when the list reloads. */
-  protected readonly selectedId = linkedSignal<number | null>(
+  protected readonly selectedId = linkedSignal<string | null>(
     () => this.symptoms.data()?.[0]?.id ?? null,
   );
   protected readonly creating = signal(false);
   protected readonly flow = injectSymptomFlowQuery(() => this.selectedId());
   protected readonly mutations = injectDiagnosticAdminMutations(() => this.selectedId());
-  protected readonly editingQuestion = linkedSignal<number | null, Question | 'new' | null>({
+  protected readonly editingQuestion = linkedSignal<string | null, Question | 'new' | null>({
     source: this.selectedId,
     computation: () => null,
   });
-  protected readonly editingRule = linkedSignal<number | null, Rule | 'new' | null>({
+  protected readonly editingRule = linkedSignal<string | null, Rule | 'new' | null>({
     source: this.selectedId,
     computation: () => null,
   });
   protected readonly error = signal<string | null>(null);
   protected readonly hasSymptoms = computed(() => (this.symptoms.data()?.length ?? 0) > 0);
 
-  protected readonly deleting = signal<{ kind: 'question' | 'rule'; id: number } | null>(null);
+  protected readonly deleting = signal<{ kind: 'question' | 'rule'; id: string } | null>(null);
 
   protected confirmDelete(): void {
     const target = this.deleting();
@@ -302,7 +302,7 @@ export class AdminDiagnosticsPage {
     });
   }
 
-  protected questionText(questions: Question[], id: number): string {
+  protected questionText(questions: Question[], id: string): string {
     return questions.find((q) => q.id === id)?.text ?? '?';
   }
 
@@ -310,7 +310,7 @@ export class AdminDiagnosticsPage {
     return value === 'true' ? 'oui' : value === 'false' ? 'non' : value;
   }
 
-  protected symptomClass(id: number): string {
+  protected symptomClass(id: string): string {
     return cn(
       'flex items-center justify-between gap-2 rounded-control border px-3 py-2 text-left',
       this.selectedId() === id && !this.creating()

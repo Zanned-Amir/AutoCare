@@ -45,15 +45,15 @@ class ServiceRequestFlowTests {
 	@Test
 	void clientAndProviderWorkARequestToCompletion() throws Exception {
 		String owner = register("Garage Owner");
-		Integer orgId = createProvider(owner, true);
-		Integer vidange = catalogServiceId("Vidange");
+		String orgId = createProvider(owner, true);
+		String vidange = catalogServiceId("Vidange");
 		call(owner,
 				post("/organizations/" + orgId + "/services")
-					.content("{\"serviceId\":" + vidange + ",\"atHome\":true,\"indicativePrice\":\"60.000\"}"))
+					.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":true,\"indicativePrice\":\"60.000\"}"))
 			.andExpect(status().isCreated());
 
 		String client = register("Client Demande");
-		Integer vehicle = createVehicle(client);
+		String vehicle = createVehicle(client);
 		String body = request(orgId, vidange, vehicle, "HOME", null, TOMORROW);
 		call(client, post("/service-requests").content(body))
 			.andExpect(jsonPath("$.code").value("SERVICE_REQUEST_LOCATION_REQUIRED"));
@@ -73,7 +73,7 @@ class ServiceRequestFlowTests {
 			.andExpect(jsonPath("$.status").value("PENDING"))
 			.andExpect(jsonPath("$.service.name").value("Vidange"))
 			.andExpect(jsonPath("$.customer").doesNotExist()));
-		Integer requestId = JsonPath.read(created, "$.id");
+		String requestId = JsonPath.read(created, "$.id");
 		String base = "/organizations/" + orgId + "/service-requests";
 
 		call(register("Curieux"), get("/service-requests/" + requestId)).andExpect(status().isNotFound());
@@ -101,20 +101,20 @@ class ServiceRequestFlowTests {
 	@Test
 	void unapprovedProvidersAndRejectionsAreHandled() throws Exception {
 		String owner = register("Garage Pending");
-		Integer pendingOrg = createProvider(owner, false);
-		Integer approvedOrg = createProvider(owner, true);
-		Integer vidange = catalogServiceId("Vidange");
-		for (Integer org : List.of(pendingOrg, approvedOrg)) {
+		String pendingOrg = createProvider(owner, false);
+		String approvedOrg = createProvider(owner, true);
+		String vidange = catalogServiceId("Vidange");
+		for (String org : List.of(pendingOrg, approvedOrg)) {
 			call(owner, post("/organizations/" + org + "/services")
-				.content("{\"serviceId\":" + vidange + ",\"atHome\":false}"));
+				.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":false}"));
 		}
 		String client = register("Client Refus");
-		Integer vehicle = createVehicle(client);
+		String vehicle = createVehicle(client);
 		call(client,
 				post("/service-requests").content(request(pendingOrg, vidange, vehicle, "AT_PROVIDER", null, TOMORROW)))
 			.andExpect(jsonPath("$.code").value("SERVICE_REQUEST_PROVIDER_UNAVAILABLE"));
 
-		Integer first = JsonPath
+		String first = JsonPath
 			.read(body(
 					call(client,
 							post("/service-requests")
@@ -125,7 +125,7 @@ class ServiceRequestFlowTests {
 		call(owner, post(base + first + "/reject").content("{\"reason\":\"Complet ce jour-là\"}"))
 			.andExpect(jsonPath("$.rejectionReason").value("Complet ce jour-là"));
 
-		Integer second = JsonPath
+		String second = JsonPath
 			.read(body(
 					call(client,
 							post("/service-requests")
@@ -139,13 +139,13 @@ class ServiceRequestFlowTests {
 	@Test
 	void providerQuotesAndTheClientAcceptsOrDeclines() throws Exception {
 		String owner = register("Garage Devis");
-		Integer orgId = createProvider(owner, true);
-		Integer freinage = catalogServiceId("Freinage");
+		String orgId = createProvider(owner, true);
+		String freinage = catalogServiceId("Freinage");
 		call(owner, post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + freinage + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + freinage + "\",\"atHome\":false}")).andExpect(status().isCreated());
 		String client = register("Client Devis");
-		Integer vehicle = createVehicle(client);
-		Integer requestId = JsonPath.read(body(call(client,
+		String vehicle = createVehicle(client);
+		String requestId = JsonPath.read(body(call(client,
 				post("/service-requests").content(request(orgId, freinage, vehicle, "AT_PROVIDER", null, TOMORROW)))),
 				"$.id");
 		String quote = "/organizations/" + orgId + "/service-requests/" + requestId + "/quote";
@@ -180,13 +180,13 @@ class ServiceRequestFlowTests {
 	@Test
 	void clientAndGarageChatOnARequestUntilItIsClosed() throws Exception {
 		String owner = register("Garage Chat");
-		Integer orgId = createProvider(owner, true);
-		Integer vidange = catalogServiceId("Vidange");
+		String orgId = createProvider(owner, true);
+		String vidange = catalogServiceId("Vidange");
 		call(owner, post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":false}")).andExpect(status().isCreated());
 		String client = register("Client Chat");
-		Integer vehicle = createVehicle(client);
-		Integer requestId = JsonPath.read(body(call(client,
+		String vehicle = createVehicle(client);
+		String requestId = JsonPath.read(body(call(client,
 				post("/service-requests").content(request(orgId, vidange, vehicle, "AT_PROVIDER", null, TOMORROW)))),
 				"$.id");
 		String mine = "/service-requests/" + requestId + "/messages";
@@ -215,10 +215,10 @@ class ServiceRequestFlowTests {
 	@Test
 	void clientsBookFreeSlotsOnly() throws Exception {
 		String owner = register("Garage Creneaux");
-		Integer orgId = createProvider(owner, true);
-		Integer vidange = catalogServiceId("Vidange");
+		String orgId = createProvider(owner, true);
+		String vidange = catalogServiceId("Vidange");
 		call(owner, post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":false}")).andExpect(status().isCreated());
 		String days = "\"mon\":\"09:00-11:00\",\"tue\":\"09:00-11:00\",\"wed\":\"09:00-11:00\",\"thu\":\"09:00-11:00\","
 				+ "\"fri\":\"09:00-11:00\",\"sat\":\"09:00-11:00\",\"sun\":\"09:00-11:00\"";
 		call(owner,
@@ -238,7 +238,7 @@ class ServiceRequestFlowTests {
 			.andExpect(jsonPath("$[0].remaining").value(1));
 
 		String client = register("Client Creneau");
-		Integer vehicle = createVehicle(client);
+		String vehicle = createVehicle(client);
 		String booking = request(orgId, vidange, vehicle, "AT_PROVIDER", null, TOMORROW);
 		call(client, post("/service-requests").content(booking.replace("}", ",\"desiredTime\":\"09:00\"}")))
 			.andExpect(status().isCreated());
@@ -255,12 +255,12 @@ class ServiceRequestFlowTests {
 	@Test
 	void garageGivesJobsToTeamMembers() throws Exception {
 		String owner = register("Garage Equipe");
-		Integer orgId = createProvider(owner, true);
-		Integer vidange = catalogServiceId("Freinage");
+		String orgId = createProvider(owner, true);
+		String vidange = catalogServiceId("Freinage");
 		call(owner, post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":false}")).andExpect(status().isCreated());
 		String client = register("Client Equipe");
-		Integer requestId = JsonPath.read(
+		String requestId = JsonPath.read(
 				body(call(client,
 						post("/service-requests")
 							.content(request(orgId, vidange, createVehicle(client), "AT_PROVIDER", null, TOMORROW)))),
@@ -268,9 +268,9 @@ class ServiceRequestFlowTests {
 
 		String techEmail = UUID.randomUUID() + "@example.com";
 		String tech = registerAs(techEmail, "Tech Equipe");
-		Integer techId = JsonPath.read(body(call(tech, get("/me"))), "$.id");
+		String techId = JsonPath.read(body(call(tech, get("/me"))), "$.id");
 		String outsider = register("Pas Membre");
-		Integer outsiderId = JsonPath.read(body(call(outsider, get("/me"))), "$.id");
+		String outsiderId = JsonPath.read(body(call(outsider, get("/me"))), "$.id");
 		call(owner,
 				post("/organizations/" + orgId + "/members")
 					.content("{\"email\":\"" + techEmail + "\",\"roleKey\":\"PROVIDER_TECHNICIAN\"}"))
@@ -278,8 +278,8 @@ class ServiceRequestFlowTests {
 
 		String base = "/organizations/" + orgId + "/service-requests";
 		String assignee = base + "/" + requestId + "/assignee";
-		call(owner, put(assignee).content("{\"userId\":" + outsiderId + "}")).andExpect(status().isBadRequest());
-		call(owner, put(assignee).content("{\"userId\":" + techId + "}"))
+		call(owner, put(assignee).content("{\"userId\":\"" + outsiderId + "\"}")).andExpect(status().isBadRequest());
+		call(owner, put(assignee).content("{\"userId\":\"" + techId + "\"}"))
 			.andExpect(jsonPath("$.assignee.id").value(techId))
 			.andExpect(jsonPath("$.assignee.fullName").value("Tech Equipe"));
 		// A technician cannot hand out jobs, but sees the ones given to them.
@@ -299,31 +299,31 @@ class ServiceRequestFlowTests {
 		call(owner, put(assignee).content("{\"userId\":null}")).andExpect(jsonPath("$.assignee").value(nullValue()));
 		call(owner, post(base + "/" + requestId + "/reject").content("{\"reason\":\"Complet\"}"))
 			.andExpect(status().isOk());
-		call(owner, put(assignee).content("{\"userId\":" + techId + "}"))
+		call(owner, put(assignee).content("{\"userId\":\"" + techId + "\"}"))
 			.andExpect(jsonPath("$.code").value("SERVICE_REQUEST_STATUS_INVALID"));
 	}
 
 	@Test
 	void garageBooksWalkInsThatHoldSlotsButHaveNoAppCustomer() throws Exception {
 		String owner = register("Garage Comptoir");
-		Integer orgId = createProvider(owner, true);
-		Integer freinage = catalogServiceId("Freinage");
+		String orgId = createProvider(owner, true);
+		String freinage = catalogServiceId("Freinage");
 		call(owner, post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + freinage + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + freinage + "\",\"atHome\":false}")).andExpect(status().isCreated());
 		// Default hours are Monday to Saturday, one car per hour.
 		LocalDate day = TOMORROW.getDayOfWeek() == java.time.DayOfWeek.SUNDAY ? TOMORROW.plusDays(1) : TOMORROW;
 		String base = "/organizations/" + orgId + "/service-requests";
-		String walkIn = "{\"serviceId\":" + freinage + ",\"desiredDate\":\"" + day
+		String walkIn = "{\"serviceId\":\"" + freinage + "\",\"desiredDate\":\"" + day
 				+ "\",\"desiredTime\":\"10:00\",\"customerName\":\"Hedi B.\",\"customerPhone\":\"22111222\","
 				+ "\"vehicle\":\"Kia Rio\",\"plate\":\"200 TU 1\"}";
 
 		call(owner,
 				post(base + "/walk-ins").content(
-						"{\"serviceId\":" + freinage + ",\"desiredDate\":\"" + day + "\",\"vehicle\":\"Kia Rio\"}"))
+						"{\"serviceId\":\"" + freinage + "\",\"desiredDate\":\"" + day + "\",\"vehicle\":\"Kia Rio\"}"))
 			.andExpect(status().isBadRequest());
 		String client = register("Client Comptoir");
 		call(client, post(base + "/walk-ins").content(walkIn)).andExpect(status().isForbidden());
-		Integer walkInId = JsonPath
+		String walkInId = JsonPath
 			.read(body(call(owner, post(base + "/walk-ins").content(walkIn)).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.walkIn").value(true))
 				.andExpect(jsonPath("$.status").value("CONFIRMED"))
@@ -333,8 +333,8 @@ class ServiceRequestFlowTests {
 				.andExpect(jsonPath("$.vehicle.plate").value("200 TU 1"))), "$.id");
 
 		// The walk-in holds its slot: an app booking at the same hour is refused.
-		String clientBooking = "{\"organizationId\":" + orgId + ",\"serviceId\":" + freinage + ",\"vehicleId\":"
-				+ createVehicle(client) + ",\"desiredDate\":\"" + day
+		String clientBooking = "{\"organizationId\":\"" + orgId + "\",\"serviceId\":\"" + freinage
+				+ "\",\"vehicleId\":\"" + createVehicle(client) + "\",\"desiredDate\":\"" + day
 				+ "\",\"desiredTime\":\"10:00\",\"locationType\":\"AT_PROVIDER\"}";
 		call(client, post("/service-requests").content(clientBooking)).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("SERVICE_REQUEST_SLOT_UNAVAILABLE"));
@@ -348,12 +348,12 @@ class ServiceRequestFlowTests {
 
 		// A no-show is cancelled by the garage; client bookings stay the client's to
 		// cancel.
-		Integer noShow = JsonPath.read(body(call(owner,
+		String noShow = JsonPath.read(body(call(owner,
 				post(base + "/walk-ins").content(walkIn.replace("10:00", "11:00").replace("Hedi B.", "Sonia M.")))),
 				"$.id");
 		call(owner, post(base + "/" + noShow + "/cancel").content("{\"reason\":\"Pas venue\"}"))
 			.andExpect(jsonPath("$.status").value("CANCELLED"));
-		Integer appBooking = JsonPath.read(
+		String appBooking = JsonPath.read(
 				body(call(client, post("/service-requests").content(clientBooking.replace("10:00", "12:00")))), "$.id");
 		call(owner, post(base + "/" + appBooking + "/cancel")).andExpect(status().isConflict());
 		call(client, get("/service-requests")).andExpect(jsonPath("$.page.totalElements").value(1));
@@ -362,10 +362,10 @@ class ServiceRequestFlowTests {
 	@Test
 	void bookingAndGarageSignUpWaitForAConfirmedEmail() throws Exception {
 		String owner = register("Garage Confirme");
-		Integer orgId = createProvider(owner, true);
-		Integer vidange = catalogServiceId("Vidange");
+		String orgId = createProvider(owner, true);
+		String vidange = catalogServiceId("Vidange");
 		call(owner, post("/organizations/" + orgId + "/services")
-			.content("{\"serviceId\":" + vidange + ",\"atHome\":false}")).andExpect(status().isCreated());
+			.content("{\"serviceId\":\"" + vidange + "\",\"atHome\":false}")).andExpect(status().isCreated());
 
 		// Signed up but the e-mail is not confirmed yet: adding a car is fine, booking or
 		// registering a garage is not.
@@ -373,7 +373,7 @@ class ServiceRequestFlowTests {
 			.content("{\"email\":\"" + UUID.randomUUID()
 					+ "@example.com\",\"password\":\"Secret@1234\",\"fullName\":\"Pas Confirme\"}")));
 		String client = "Bearer " + JsonPath.read(signUp, "$.accessToken");
-		Integer vehicle = createVehicle(client);
+		String vehicle = createVehicle(client);
 		String booking = request(orgId, vidange, vehicle, "AT_PROVIDER", null, TOMORROW);
 		call(client, post("/service-requests").content(booking)).andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("EMAIL_NOT_VERIFIED"));
@@ -393,32 +393,32 @@ class ServiceRequestFlowTests {
 		return "Bearer " + JsonPath.read(body, "$.accessToken");
 	}
 
-	private static String request(Integer org, Integer service, Integer vehicle, String location, String address,
+	private static String request(String org, String service, String vehicle, String location, String address,
 			LocalDate date) {
-		return "{\"organizationId\":" + org + ",\"serviceId\":" + service + ",\"vehicleId\":" + vehicle
-				+ ",\"desiredDate\":\"" + date + "\",\"locationType\":\"" + location + "\""
+		return "{\"organizationId\":\"" + org + "\",\"serviceId\":\"" + service + "\",\"vehicleId\":\"" + vehicle
+				+ "\",\"desiredDate\":\"" + date + "\",\"locationType\":\"" + location + "\""
 				+ (address == null ? "" : ",\"location\":\"" + address + "\"") + "}";
 	}
 
-	private Integer createProvider(String owner, boolean approve) throws Exception {
+	private String createProvider(String owner, boolean approve) throws Exception {
 		String org = body(call(owner, post("/organizations").content("{\"name\":\"Garage "
 				+ UUID.randomUUID().toString().substring(0, 6)
 				+ "\",\"type\":\"PROVIDER\",\"phone\":\"71000000\",\"governorate\":\"Tunis\",\"city\":\"La Marsa\"}")));
-		Integer orgId = JsonPath.read(org, "$.organization.id");
+		String orgId = JsonPath.read(org, "$.organization.id");
 		if (approve) {
 			call(admin(), post("/admin/organizations/" + orgId + "/approve")).andExpect(status().isOk());
 		}
 		return orgId;
 	}
 
-	private Integer createVehicle(String token) throws Exception {
+	private String createVehicle(String token) throws Exception {
 		return JsonPath.read(body(call(token, post("/vehicles").content(
 				"{\"brand\":\"Peugeot\",\"model\":\"208\",\"year\":2021,\"fuelType\":\"ESSENCE\",\"mileage\":80000}"))),
 				"$.id");
 	}
 
-	private Integer catalogServiceId(String name) throws Exception {
-		List<Integer> ids = JsonPath.read(body(mvc.perform(get("/catalog/services"))),
+	private String catalogServiceId(String name) throws Exception {
+		List<String> ids = JsonPath.read(body(mvc.perform(get("/catalog/services"))),
 				"$[?(@.name == '" + name + "')].id");
 		return ids.getFirst();
 	}

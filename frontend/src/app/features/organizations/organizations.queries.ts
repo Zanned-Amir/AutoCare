@@ -23,9 +23,9 @@ export const organizationKeys = {
   all: ['organizations'] as const,
   mine: () => [...organizationKeys.all, 'mine'] as const,
   governorates: () => [...organizationKeys.all, 'governorates'] as const,
-  members: (organizationId: number) =>
+  members: (organizationId: string) =>
     [...organizationKeys.all, organizationId, 'members'] as const,
-  invitations: (organizationId: number) =>
+  invitations: (organizationId: string) =>
     [...organizationKeys.all, organizationId, 'invitations'] as const,
   admin: (status: OrganizationStatus | null, page: number, filters?: OrganizationSearchFilters) =>
     [...organizationKeys.all, 'admin', status, page, filters ?? null] as const,
@@ -50,7 +50,7 @@ export function injectGovernoratesQuery() {
 
 /** `admin` goes through /admin/organizations: any organization, and a chosen owner on creation. */
 export interface SaveOrganizationInput {
-  id: number | null;
+  id: string | null;
   value: OrganizationFormValue;
   admin?: { ownerEmail: string; approve: boolean };
 }
@@ -75,13 +75,13 @@ export function injectUpdateScheduleMutation() {
   const api = inject(OrganizationsApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: ({ id, value }: { id: number; value: BookingScheduleValue }) =>
+    mutationFn: ({ id, value }: { id: string; value: BookingScheduleValue }) =>
       api.updateOrganizationSchedule(id, value),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organizationKeys.all }),
   }));
 }
 
-export function injectMembersQuery(organizationId: () => number, enabled: () => boolean) {
+export function injectMembersQuery(organizationId: () => string, enabled: () => boolean) {
   const api = inject(OrganizationsApi);
   return injectQuery(() => ({
     queryKey: organizationKeys.members(organizationId()),
@@ -95,7 +95,7 @@ export function injectMembersQuery(organizationId: () => number, enabled: () => 
  * changed). `admin` goes through /admin/organizations.
  */
 export function injectMemberMutations(
-  organizationId: () => number,
+  organizationId: () => string,
   admin: () => boolean = () => false,
 ) {
   const api = inject(OrganizationsApi);
@@ -107,23 +107,23 @@ export function injectMemberMutations(
       onSuccess,
     })),
     changeRole: injectMutation(() => ({
-      mutationFn: ({ memberId, roleKey }: { memberId: number; roleKey: MemberRoleKey }) =>
+      mutationFn: ({ memberId, roleKey }: { memberId: string; roleKey: MemberRoleKey }) =>
         api.changeMemberRole(organizationId(), memberId, roleKey, admin()),
       onSuccess,
     })),
     changeStatus: injectMutation(() => ({
-      mutationFn: ({ memberId, status }: { memberId: number; status: MemberStatus }) =>
+      mutationFn: ({ memberId, status }: { memberId: string; status: MemberStatus }) =>
         api.changeMemberStatus(organizationId(), memberId, status, admin()),
       onSuccess,
     })),
     remove: injectMutation(() => ({
-      mutationFn: (memberId: number) => api.removeMember(organizationId(), memberId, admin()),
+      mutationFn: (memberId: string) => api.removeMember(organizationId(), memberId, admin()),
       onSuccess,
     })),
   };
 }
 
-export function injectInvitationsQuery(organizationId: () => number, enabled: () => boolean) {
+export function injectInvitationsQuery(organizationId: () => string, enabled: () => boolean) {
   const api = inject(OrganizationsApi);
   return injectQuery(() => ({
     queryKey: organizationKeys.invitations(organizationId()),
@@ -132,7 +132,7 @@ export function injectInvitationsQuery(organizationId: () => number, enabled: ()
   }));
 }
 
-export function injectInvitationMutations(organizationId: () => number) {
+export function injectInvitationMutations(organizationId: () => string) {
   const api = inject(OrganizationsApi);
   const queryClient = inject(QueryClient);
   const onSuccess = () =>
@@ -143,7 +143,7 @@ export function injectInvitationMutations(organizationId: () => number) {
       onSuccess,
     })),
     revoke: injectMutation(() => ({
-      mutationFn: (invitationId: number) => api.revokeInvitation(organizationId(), invitationId),
+      mutationFn: (invitationId: string) => api.revokeInvitation(organizationId(), invitationId),
       onSuccess,
     })),
   };
@@ -208,7 +208,7 @@ export function injectAdminOrganizationsQuery(
   }));
 }
 
-export function injectAdminOrganizationQuery(id: () => number) {
+export function injectAdminOrganizationQuery(id: () => string) {
   const api = inject(OrganizationsApi);
   return injectQuery(() => ({
     queryKey: [...organizationKeys.all, 'admin', 'detail', id()] as const,
@@ -217,7 +217,7 @@ export function injectAdminOrganizationQuery(id: () => number) {
 }
 
 export function injectAdminOrganizationMembersQuery(
-  id: () => number,
+  id: () => string,
   enabled: () => boolean = () => true,
 ) {
   const api = inject(OrganizationsApi);
@@ -229,7 +229,7 @@ export function injectAdminOrganizationMembersQuery(
 }
 
 /** Backoffice user page: the organizations this person belongs to. */
-export function injectUserMembershipsQuery(userId: () => number) {
+export function injectUserMembershipsQuery(userId: () => string) {
   const api = inject(OrganizationsApi);
   return injectQuery(() => ({
     queryKey: [...organizationKeys.all, 'admin', 'user', userId()] as const,
@@ -241,7 +241,7 @@ export function injectModerateOrganizationMutation() {
   const api = inject(OrganizationsApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: ({ id, action }: { id: number; action: 'approve' | 'suspend' }) =>
+    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'suspend' }) =>
       action === 'approve' ? api.approveOrganization(id) : api.suspendOrganization(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organizationKeys.all }),
   }));
@@ -249,7 +249,7 @@ export function injectModerateOrganizationMutation() {
 
 /** `admin` reads through /admin/organizations (staff, any organization). */
 export function injectOrganizationFilesQueries(
-  organizationId: () => number,
+  organizationId: () => string,
   admin: () => boolean = () => false,
 ) {
   const api = inject(OrganizationsApi);
@@ -270,7 +270,7 @@ export function injectOrganizationFilesQueries(
 }
 
 export function injectOrganizationFileMutations(
-  organizationId: () => number,
+  organizationId: () => string,
   admin: () => boolean = () => false,
 ) {
   const api = inject(OrganizationsApi);
@@ -293,11 +293,11 @@ export function injectOrganizationFileMutations(
       onSuccess,
     })),
     deletePhoto: injectMutation(() => ({
-      mutationFn: (fileId: number) => api.deletePhoto(organizationId(), fileId, admin()),
+      mutationFn: (fileId: string) => api.deletePhoto(organizationId(), fileId, admin()),
       onSuccess,
     })),
     reorderPhotos: injectMutation(() => ({
-      mutationFn: (fileIds: number[]) => api.reorderPhotos(organizationId(), fileIds, admin()),
+      mutationFn: (fileIds: string[]) => api.reorderPhotos(organizationId(), fileIds, admin()),
       onSuccess: () => {
         onSuccess();
         // The cover shows on the public profile and search cards.
@@ -309,13 +309,13 @@ export function injectOrganizationFileMutations(
       onSuccess,
     })),
     deleteDocument: injectMutation(() => ({
-      mutationFn: (fileId: number) => api.deleteDocument(organizationId(), fileId, admin()),
+      mutationFn: (fileId: string) => api.deleteDocument(organizationId(), fileId, admin()),
       onSuccess,
     })),
   };
 }
 
-export function injectOrganizationDocumentsForReviewQuery(organizationId: () => number | null) {
+export function injectOrganizationDocumentsForReviewQuery(organizationId: () => string | null) {
   const api = inject(OrganizationsApi);
   return injectQuery(() => ({
     queryKey: ['admin', 'organizations', organizationId(), 'documents'],

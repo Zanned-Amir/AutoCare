@@ -24,14 +24,14 @@ export const requestKeys = {
   all: ['service-requests'] as const,
   mine: (status: RequestStatus | null, page: number) =>
     [...requestKeys.all, 'mine', status, page] as const,
-  detail: (id: number) => [...requestKeys.all, 'detail', id] as const,
-  organization: (organizationId: number) =>
+  detail: (id: string) => [...requestKeys.all, 'detail', id] as const,
+  organization: (organizationId: string) =>
     [...requestKeys.all, 'organization', organizationId] as const,
   admin: (filters: AdminRequestFilters) => [...requestKeys.all, 'admin', filters] as const,
-  messages: (id: number, organizationId: number | null) =>
+  messages: (id: string, organizationId: string | null) =>
     [...requestKeys.all, 'messages', id, organizationId] as const,
   adminStats: () => [...requestKeys.all, 'admin', 'stats'] as const,
-  adminHistory: (id: number) => [...requestKeys.all, 'admin', 'history', id] as const,
+  adminHistory: (id: string) => [...requestKeys.all, 'admin', 'history', id] as const,
 };
 
 /** Backoffice: every request, filtered (also used by the user and organization pages). */
@@ -96,10 +96,10 @@ export function injectAdminRequestStatsQuery(enabled: () => boolean) {
 }
 
 /** History of the request opened in the backoffice list; idle while none is open. */
-export function injectAdminRequestHistoryQuery(id: () => number | null) {
+export function injectAdminRequestHistoryQuery(id: () => string | null) {
   const api = inject(ServiceRequestsApi);
   return injectQuery(() => ({
-    queryKey: requestKeys.adminHistory(id() ?? 0),
+    queryKey: requestKeys.adminHistory(id() ?? ''),
     queryFn: () => api.historyAdmin(id()!),
     enabled: id() !== null,
   }));
@@ -114,7 +114,7 @@ export function injectMyRequestsQuery(status: () => RequestStatus | null, page: 
   }));
 }
 
-export function injectMyRequestQuery(id: () => number) {
+export function injectMyRequestQuery(id: () => string) {
   const api = inject(ServiceRequestsApi);
   return {
     request: injectQuery(() => ({
@@ -134,8 +134,8 @@ export function injectCreateRequestMutation() {
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
     mutationFn: (v: {
-      organizationId: number;
-      diagnosticId: number | null;
+      organizationId: string;
+      diagnosticId: string | null;
       value: ServiceRequestValue;
     }) => api.createRequest(v.organizationId, v.diagnosticId, v.value),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: requestKeys.all }),
@@ -146,13 +146,13 @@ export function injectCancelRequestMutation() {
   const api = inject(ServiceRequestsApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
-    mutationFn: (v: { id: number; reason: string }) => api.cancel(v.id, v.reason),
+    mutationFn: (v: { id: string; reason: string }) => api.cancel(v.id, v.reason),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: requestKeys.all }),
   }));
 }
 
 /** Polled while open: there is no push channel yet. */
-export function injectRequestMessagesQuery(id: () => number, organizationId: () => number | null) {
+export function injectRequestMessagesQuery(id: () => string, organizationId: () => string | null) {
   const api = inject(ServiceRequestsApi);
   return injectQuery(() => ({
     queryKey: requestKeys.messages(id(), organizationId()),
@@ -161,7 +161,7 @@ export function injectRequestMessagesQuery(id: () => number, organizationId: () 
   }));
 }
 
-export function injectPostMessageMutation(id: () => number, organizationId: () => number | null) {
+export function injectPostMessageMutation(id: () => string, organizationId: () => string | null) {
   const api = inject(ServiceRequestsApi);
   const queryClient = inject(QueryClient);
   return injectMutation(() => ({
@@ -174,12 +174,12 @@ export function injectPostMessageMutation(id: () => number, organizationId: () =
   }));
 }
 
-export function injectSlotsQuery(organizationId: () => number, date: () => string) {
+export function injectSlotsQuery(organizationId: () => string, date: () => string) {
   const api = inject(ServiceRequestsApi);
   return injectQuery(() => ({
     queryKey: [...requestKeys.all, 'slots', organizationId(), date()],
     queryFn: () => api.listSlots(organizationId(), date()),
-    enabled: organizationId() > 0 && !!date(),
+    enabled: !!organizationId() && !!date(),
     staleTime: 30_000,
   }));
 }
@@ -190,16 +190,16 @@ export function injectQuoteAnswerMutations() {
   const queryClient = inject(QueryClient);
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: requestKeys.all });
   return {
-    accept: injectMutation(() => ({ mutationFn: (id: number) => api.acceptQuote(id), onSuccess })),
+    accept: injectMutation(() => ({ mutationFn: (id: string) => api.acceptQuote(id), onSuccess })),
     decline: injectMutation(() => ({
-      mutationFn: (id: number) => api.declineQuote(id),
+      mutationFn: (id: string) => api.declineQuote(id),
       onSuccess,
     })),
   };
 }
 
 export function injectOrganizationRequestsQuery(
-  organizationId: () => number,
+  organizationId: () => string,
   status: () => RequestStatus | null,
   page: () => number,
 ) {
@@ -218,18 +218,18 @@ export function injectOrganizationRequestsQuery(
 }
 
 /** The pro calendar; the provider mutations invalidate it through requestKeys.organization. */
-export function injectOrganizationInsightsQuery(organizationId: () => number, weeks: () => number) {
+export function injectOrganizationInsightsQuery(organizationId: () => string, weeks: () => number) {
   const api = inject(ServiceRequestsApi);
   return injectQuery(() => ({
     queryKey: [...requestKeys.organization(organizationId()), 'insights', weeks()],
     queryFn: () => api.insightsForOrganization(organizationId(), weeks()),
-    enabled: organizationId() > 0,
+    enabled: !!organizationId(),
     placeholderData: keepPreviousData,
   }));
 }
 
 export function injectOrganizationCalendarQuery(
-  organizationId: () => number,
+  organizationId: () => string,
   range: () => { from: string; to: string },
 ) {
   const api = inject(ServiceRequestsApi);
@@ -237,35 +237,35 @@ export function injectOrganizationCalendarQuery(
     queryKey: [...requestKeys.organization(organizationId()), 'calendar', range()],
     queryFn: () => api.calendar(organizationId(), range().from, range().to),
     placeholderData: keepPreviousData,
-    enabled: organizationId() > 0,
+    enabled: !!organizationId(),
   }));
 }
 
-export function injectProviderRequestMutations(organizationId: () => number) {
+export function injectProviderRequestMutations(organizationId: () => string) {
   const api = inject(ServiceRequestsApi);
   const queryClient = inject(QueryClient);
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: requestKeys.all });
   return {
     confirm: injectMutation(() => ({
-      mutationFn: (id: number) => api.act(organizationId(), id, 'confirm'),
+      mutationFn: (id: string) => api.act(organizationId(), id, 'confirm'),
       onSuccess,
     })),
     start: injectMutation(() => ({
-      mutationFn: (id: number) => api.act(organizationId(), id, 'start'),
+      mutationFn: (id: string) => api.act(organizationId(), id, 'start'),
       onSuccess,
     })),
     quote: injectMutation(() => ({
-      mutationFn: (v: { id: number; amount: string; note: string }) =>
+      mutationFn: (v: { id: string; amount: string; note: string }) =>
         api.sendQuote(organizationId(), v.id, v.amount, v.note),
       onSuccess,
     })),
     reject: injectMutation(() => ({
-      mutationFn: (v: { id: number; reason: string }) =>
+      mutationFn: (v: { id: string; reason: string }) =>
         api.reject(organizationId(), v.id, v.reason),
       onSuccess,
     })),
     complete: injectMutation(() => ({
-      mutationFn: (v: { id: number; report: CompleteReport }) =>
+      mutationFn: (v: { id: string; report: CompleteReport }) =>
         api.complete(organizationId(), v.id, v.report),
       onSuccess,
     })),

@@ -10,7 +10,7 @@ import { injectMyOrganizationsQuery } from '@features/organizations/organization
 @Injectable()
 export class ProContext {
   private readonly auth = inject(AuthStore);
-  readonly organizationId = signal(0);
+  readonly organizationId = signal('');
   readonly organizations = injectMyOrganizationsQuery();
   readonly membership = computed(() =>
     this.organizations.data()?.find((item) => item.organization.id === this.organizationId()),

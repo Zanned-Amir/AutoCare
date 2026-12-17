@@ -14,10 +14,10 @@ import { AdminUser, UserSearchParams } from './users.types';
 export const userKeys = {
   all: ['admin-users'] as const,
   search: (params: UserSearchParams) => [...userKeys.all, 'search', params] as const,
-  detail: (id: number) => [...userKeys.all, 'detail', id] as const,
+  detail: (id: string) => [...userKeys.all, 'detail', id] as const,
 };
 
-export function injectUserQuery(id: () => number) {
+export function injectUserQuery(id: () => string) {
   const api = inject(UsersApi);
   return injectQuery(() => ({
     queryKey: userKeys.detail(id()),
@@ -70,16 +70,16 @@ export function injectUserMutations() {
       onSuccess,
     })),
     resendInvitation: injectMutation(() => ({
-      mutationFn: (id: number) => api.resendUserInvitation(id),
+      mutationFn: (id: string) => api.resendUserInvitation(id),
       onSuccess,
     })),
-    suspend: injectMutation(() => ({ mutationFn: (id: number) => api.suspendUser(id), onSuccess })),
+    suspend: injectMutation(() => ({ mutationFn: (id: string) => api.suspendUser(id), onSuccess })),
     unsuspend: injectMutation(() => ({
-      mutationFn: (id: number) => api.unsuspendUser(id),
+      mutationFn: (id: string) => api.unsuspendUser(id),
       onSuccess,
     })),
     setRoles: injectMutation(() => ({
-      mutationFn: ({ id, roles }: { id: number; roles: string[] }) => api.setUserRoles(id, roles),
+      mutationFn: ({ id, roles }: { id: string; roles: string[] }) => api.setUserRoles(id, roles),
       onSuccess,
     })),
   };

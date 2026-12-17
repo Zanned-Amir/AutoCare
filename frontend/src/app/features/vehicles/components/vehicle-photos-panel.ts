@@ -57,7 +57,7 @@ import { injectVehiclePhotoMutations, injectVehiclePhotosQuery } from '../vehicl
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VehiclePhotosPanel {
-  readonly vehicleId = input.required<number>();
+  readonly vehicleId = input.required<string>();
 
   protected readonly photos = injectVehiclePhotosQuery(() => this.vehicleId());
   protected readonly mutations = injectVehiclePhotoMutations(() => this.vehicleId());

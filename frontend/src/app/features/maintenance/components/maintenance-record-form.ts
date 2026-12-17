@@ -112,7 +112,7 @@ const toValue = (record: MaintenanceRecord | null, mileage: number): Maintenance
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaintenanceRecordForm {
-  readonly vehicleId = input.required<number>();
+  readonly vehicleId = input.required<string>();
   readonly currentMileage = input(0);
   readonly record = input<MaintenanceRecord | null>(null);
   readonly saved = output<void>();

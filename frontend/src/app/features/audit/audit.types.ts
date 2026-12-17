@@ -6,15 +6,15 @@ export type AuditTargetType = 'USER' | 'ORGANIZATION' | 'AUTO_SERVICE' | 'ROLE';
 
 /** Mirrors the backend AuditLogResponse. */
 export interface AuditLog {
-  id: number;
-  actorId: number;
+  id: string;
+  actorId: string;
   actorName: string | null;
   action: string;
   targetType: AuditTargetType;
-  targetId: number;
+  targetId: string;
   details: {
     roles?: string[];
-    memberUserId?: number;
+    memberUserId?: string;
     memberName?: string;
     value?: string;
     name?: string;

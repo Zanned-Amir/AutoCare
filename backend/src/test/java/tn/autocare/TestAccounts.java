@@ -16,8 +16,8 @@ public final class TestAccounts {
 	 * response.
 	 */
 	public static void confirmEmail(JdbcTemplate jdbc, String signUpResponse) {
-		Number userId = JsonPath.read(signUpResponse, "$.user.id");
-		jdbc.update("update auth.users set email_verified = true where id = ?", userId.longValue());
+		String email = JsonPath.read(signUpResponse, "$.user.email");
+		jdbc.update("update auth.users set email_verified = true where email = ?", email);
 	}
 
 }

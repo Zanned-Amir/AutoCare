@@ -80,7 +80,7 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'requests/new',
+        path: 'requests/new/:organizationId',
         title: 'Nouvelle demande · AutoCare TN',
         canActivate: [requirePermission(ServiceRequestPermissions.REQUEST_CREATE)],
         loadComponent: () =>

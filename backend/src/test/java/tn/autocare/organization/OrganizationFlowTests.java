@@ -51,7 +51,7 @@ class OrganizationFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer orgId = JsonPath.read(created, "$.organization.id");
+		String orgId = JsonPath.read(created, "$.organization.id");
 		String org = "/organizations/" + orgId;
 
 		call(owner, get("/organizations/mine")).andExpect(jsonPath("$[0].permissions[0]").value("*:*"));
@@ -65,7 +65,7 @@ class OrganizationFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer technicianMemberId = JsonPath.read(added, "$.id");
+		String technicianMemberId = JsonPath.read(added, "$.id");
 
 		// A technician cannot read the organization profile...
 		call(technician, get(org)).andExpect(status().isForbidden());
@@ -99,11 +99,11 @@ class OrganizationFlowTests {
 		String created = call(owner, post("/organizations").content(GARAGE)).andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer orgId = JsonPath.read(created, "$.organization.id");
+		String orgId = JsonPath.read(created, "$.organization.id");
 		String members = call(owner, get("/organizations/" + orgId + "/members")).andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer ownerMemberId = JsonPath.read(members, "$[0].id");
+		String ownerMemberId = JsonPath.read(members, "$[0].id");
 
 		call(owner,
 				put("/organizations/" + orgId + "/members/" + ownerMemberId + "/role")
@@ -122,7 +122,7 @@ class OrganizationFlowTests {
 		String created = call(owner, post("/organizations").content(GARAGE)).andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer orgId = JsonPath.read(created, "$.organization.id");
+		String orgId = JsonPath.read(created, "$.organization.id");
 
 		call(owner, post("/admin/organizations/" + orgId + "/approve")).andExpect(status().isForbidden());
 
@@ -151,7 +151,7 @@ class OrganizationFlowTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		Integer orgId = JsonPath.read(created, "$.id");
+		String orgId = JsonPath.read(created, "$.id");
 
 		call(owner, get("/organizations/mine")).andExpect(jsonPath("$[0].roleKey").value("PROVIDER_OWNER"));
 		call(admin, get("/admin/organizations/" + orgId + "/members"))

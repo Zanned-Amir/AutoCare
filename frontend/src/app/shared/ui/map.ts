@@ -23,7 +23,7 @@ export interface MapPoint {
 }
 
 export interface MapMarker extends MapPoint {
-  id: number;
+  id: string;
   label: string;
   sublabel?: string | null;
   /** Shown faded with a dashed edge: the point is a governorate centre. */
@@ -58,12 +58,12 @@ function escapeHtml(text: string): string {
 })
 export class AppMap {
   readonly markers = input<MapMarker[]>([]);
-  readonly activeId = input<number | null>(null);
+  readonly activeId = input<string | null>(null);
   /** The visitor's position (blue dot). */
   readonly me = input<MapPoint | null>(null);
   readonly pickable = input(false);
   readonly pin = input<MapPoint | null>(null);
-  readonly markerClick = output<number>();
+  readonly markerClick = output<string>();
   readonly picked = output<MapPoint>();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');

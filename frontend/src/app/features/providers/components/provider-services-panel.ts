@@ -140,7 +140,7 @@ import { ProviderServiceForm } from './provider-service-form';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProviderServicesPanel {
-  readonly organizationId = input.required<number>();
+  readonly organizationId = input.required<string>();
 
   protected readonly auth = inject(AuthStore);
   protected readonly formatMoney = formatMoney;
@@ -164,7 +164,7 @@ export class ProviderServicesPanel {
     const current = this.editing();
     return current !== null && current !== 'new' ? current.id : null;
   });
-  protected readonly confirmRemoveId = signal<number | null>(null);
+  protected readonly confirmRemoveId = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
 
   protected remove(service: ProviderService): void {
