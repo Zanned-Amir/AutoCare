@@ -47,7 +47,7 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ASYNC)
 				.permitAll()
 				.requestMatchers("/auth/**", "/docs/**", "/swagger-ui/**", "/actuator/health/**", "/error",
-						"/integrations/telegram/webhook")
+						"/integrations/telegram/webhook", "/platform/status")
 				.permitAll()
 				.requestMatchers(HttpMethod.GET, "/catalog/**", "/providers/**")
 				.permitAll()

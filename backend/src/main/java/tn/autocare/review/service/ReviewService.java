@@ -26,6 +26,8 @@ import tn.autocare.servicerequest.api.ServiceRequestDto;
 import tn.autocare.servicerequest.api.ServiceRequestFacade;
 import tn.autocare.shared.exception.AppException;
 import tn.autocare.shared.exception.ErrorCode;
+import tn.autocare.platform.api.PlatformFacade;
+import tn.autocare.platform.api.PlatformFeature;
 
 @Service
 @RequiredArgsConstructor
@@ -40,9 +42,12 @@ public class ReviewService {
 
 	private final AuthFacade authFacade;
 
+	private final PlatformFacade platformFacade;
+
 	/** Only the client of a completed request, once. */
 	@Transactional
 	public ReviewResponse writeReview(Long userId, Long serviceRequestId, WriteReviewRequest request) {
+		platformFacade.requirePlatformFeature(PlatformFeature.REVIEWS);
 		authFacade.requireVerifiedEmail(userId);
 		if (!serviceRequestFacade.isServiceRequestCompletedBy(serviceRequestId, userId)) {
 			throw new AppException(ErrorCode.REVIEW_NOT_ALLOWED, "Only a completed request of yours can be reviewed");

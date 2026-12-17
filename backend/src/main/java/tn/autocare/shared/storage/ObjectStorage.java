@@ -15,4 +15,7 @@ public interface ObjectStorage {
 
 	URI createSignedGetUrl(String key);
 
+	/** Throws when the bucket cannot be reached (backoffice service status). */
+	void checkObjectStorage();
+
 }

@@ -41,6 +41,7 @@ Spring Boot 4.1 (Java 25), Spring Modulith 2.1, Spring Security with JWT, Spring
 | `telegram` | Telegram bot: link an account, send codes and alerts | V1 |
 | `helpdesk` | Support tickets, agent workspace, SLA | V1 |
 | `apiaccess` | API keys for partners and the `/external/v1` API | V1 |
+| `platform` | Backoffice "Paramètres" (public details) and "Développeur" (maintenance mode, feature switches, service status) | V1 |
 | `marketplace` | Listings of parts, accessories and vehicles, with messaging | V2 |
 | `subscription` | Paid plans of the app, for users and organizations | V2 |
 | `billing` | Invoices and payments | V2 |

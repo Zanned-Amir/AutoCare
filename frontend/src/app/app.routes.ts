@@ -1,3 +1,4 @@
+import { SettingsPermissions } from '@features/platform/platform.types';
 import { Routes } from '@angular/router';
 
 import {
@@ -442,6 +443,22 @@ export const routes: Routes = [
         canActivate: [requireBackoffice(RolePermissions.ROLE_READ)],
         loadComponent: () =>
           import('./pages/admin/roles/admin-role-detail.page').then((m) => m.AdminRoleDetailPage),
+      },
+      {
+        path: 'settings',
+        title: 'Paramètres · Admin · AutoCare TN',
+        data: { heading: 'Paramètres' },
+        canActivate: [requireBackoffice(SettingsPermissions.SETTINGS_READ)],
+        loadComponent: () =>
+          import('./pages/admin/settings/admin-settings.page').then((m) => m.AdminSettingsPage),
+      },
+      {
+        path: 'developer',
+        title: 'Développeur · Admin · AutoCare TN',
+        data: { heading: 'Développeur' },
+        canActivate: [requireBackoffice(SettingsPermissions.DEVELOPER_MANAGE)],
+        loadComponent: () =>
+          import('./pages/admin/developer/admin-developer.page').then((m) => m.AdminDeveloperPage),
       },
       {
         path: 'profile',

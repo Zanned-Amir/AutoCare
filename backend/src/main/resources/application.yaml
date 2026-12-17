@@ -31,7 +31,7 @@ spring:
     enabled: true
     create-schemas: true
     default-schema: public
-    schemas: auth,organization,file,vehicle,catalog,provider,diagnostic,servicerequest,maintenance,notification,marketplace,subscription,billing,review,audit,telegram,helpdesk,apiaccess
+    schemas: auth,organization,file,vehicle,catalog,provider,diagnostic,servicerequest,maintenance,notification,marketplace,subscription,billing,review,audit,telegram,helpdesk,apiaccess,platform
     locations: classpath:db/migration
 
   data:

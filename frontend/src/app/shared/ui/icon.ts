@@ -8,8 +8,10 @@ import {
   input,
 } from '@angular/core';
 import {
+  Activity,
   ArrowLeft,
   ArrowRight,
+  Terminal,
   Check,
   CircleCheck,
   Eye,
@@ -171,6 +173,8 @@ const ICONS = {
   cog: Cog,
   'spray-can': SprayCan,
   'car-key': Key,
+  terminal: Terminal,
+  activity: Activity,
 };
 
 export type IconName = keyof typeof ICONS;

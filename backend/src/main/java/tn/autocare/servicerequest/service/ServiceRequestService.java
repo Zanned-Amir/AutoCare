@@ -34,6 +34,8 @@ import tn.autocare.servicerequest.repository.StatusChangeRepository;
 import tn.autocare.shared.exception.AppException;
 import tn.autocare.shared.exception.ErrorCode;
 import tn.autocare.vehicle.api.VehicleFacade;
+import tn.autocare.platform.api.PlatformFacade;
+import tn.autocare.platform.api.PlatformFeature;
 
 /** The client's side: send, follow and cancel their own requests. */
 @Service
@@ -53,6 +55,8 @@ public class ServiceRequestService {
 
 	private final AuthFacade authFacade;
 
+	private final PlatformFacade platformFacade;
+
 	private final VehicleFacade vehicleFacade;
 
 	private final OrganizationFacade organizationFacade;
@@ -67,6 +71,7 @@ public class ServiceRequestService {
 
 	@Transactional
 	public ServiceRequestResponse createServiceRequest(Long userId, CreateServiceRequestRequest request) {
+		platformFacade.requirePlatformFeature(PlatformFeature.BOOKINGS);
 		authFacade.requireVerifiedEmail(userId);
 		if (!vehicleFacade.isVehicleOwnedBy(request.vehicleId(), userId)) {
 			throw AppException.notFound("Vehicle", request.vehicleId());

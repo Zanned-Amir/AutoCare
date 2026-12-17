@@ -156,23 +156,19 @@ export class Select<T = string> implements FormValueControl<T> {
 
   protected readonly triggerClass = computed(() =>
     cn(
-      'flex w-full items-center gap-2 border-[1.5px] text-left transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-60',
-      this.size() === 'sm'
-        ? 'h-10 rounded-full bg-surface px-4 text-body-sm'
-        : 'h-[52px] rounded-full bg-background-subtle px-4 text-body',
+      'flex w-full items-center gap-2 rounded-xl border bg-surface px-4 text-left transition-[border-color,box-shadow] outline-none disabled:cursor-not-allowed disabled:opacity-60',
+      this.size() === 'sm' ? 'h-10 text-body-sm' : 'h-12 text-body',
       this.invalid()
         ? 'border-error'
         : this.open()
-          ? 'border-accent bg-surface'
-          : this.size() === 'sm'
-            ? 'border-border hover:border-border-strong focus-visible:border-accent'
-            : 'border-transparent hover:border-border focus-visible:border-accent',
+          ? 'border-ring ring-2 ring-ring/30'
+          : 'border-border hover:border-border-strong focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30',
     ),
   );
 
   protected readonly panelClass = computed(() =>
     cn(
-      'absolute inset-x-0 z-[70] max-h-64 min-w-48 overflow-y-auto rounded-2xl border border-border-subtle bg-surface p-1.5 shadow-[var(--shadow-raised)] outline-none',
+      'absolute inset-x-0 z-[70] max-h-64 min-w-48 overflow-y-auto rounded-xl border border-border-subtle bg-surface p-1.5 shadow-[var(--shadow-raised)] outline-none',
       this.upward() ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
     ),
   );

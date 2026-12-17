@@ -113,6 +113,8 @@ export const PERMISSION_CATALOG: CatalogGroup[] = [
         actions: [a('configure', 'Configurer')],
       },
       { key: 'apikey', label: 'Clés API', actions: [MANAGE] },
+      { key: 'settings', label: 'Paramètres de la plateforme', actions: [READ, MANAGE] },
+      { key: 'developer', label: 'Développeur (maintenance, services)', actions: [MANAGE] },
     ],
   },
 ];
