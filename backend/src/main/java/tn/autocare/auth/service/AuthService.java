@@ -32,6 +32,8 @@ import tn.autocare.shared.security.JwtProperties;
 import tn.autocare.shared.exception.AppException;
 import tn.autocare.shared.exception.ErrorCode;
 import tn.autocare.shared.ratelimit.RequestLimiter;
+import tn.autocare.platform.api.PlatformFacade;
+import tn.autocare.platform.api.PlatformFeature;
 
 /**
  * Register, login, refresh and logout. Account flows live in the other services of this
@@ -70,8 +72,11 @@ public class AuthService {
 
 	private final JwtProperties jwt;
 
+	private final PlatformFacade platformFacade;
+
 	@Transactional
 	public AuthSession registerUser(RegisterRequest request, ClientInfo client) {
+		platformFacade.requirePlatformFeature(PlatformFeature.SIGNUPS);
 		if (userRepository.existsByEmailIgnoreCase(request.email().trim())) {
 			throw new AppException(ErrorCode.EMAIL_TAKEN, "An account already exists with this email");
 		}

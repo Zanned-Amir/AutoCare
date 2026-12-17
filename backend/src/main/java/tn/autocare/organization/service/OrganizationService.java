@@ -41,6 +41,8 @@ import tn.autocare.organization.repository.OrganizationMemberRepository;
 import tn.autocare.organization.repository.OrganizationRepository;
 import tn.autocare.shared.exception.AppException;
 import tn.autocare.shared.exception.ErrorCode;
+import tn.autocare.platform.api.PlatformFacade;
+import tn.autocare.platform.api.PlatformFeature;
 
 @Service
 @RequiredArgsConstructor
@@ -59,12 +61,15 @@ public class OrganizationService {
 
 	private final AuthFacade authFacade;
 
+	private final PlatformFacade platformFacade;
+
 	/**
 	 * The creator becomes the owner. The organization stays PENDING until an admin
 	 * approves it.
 	 */
 	@Transactional
 	public MyOrganizationResponse createOrganization(Long userId, CreateOrganizationRequest request) {
+		platformFacade.requirePlatformFeature(PlatformFeature.GARAGE_SIGNUPS);
 		authFacade.requireVerifiedEmail(userId);
 		return create(userId, request);
 	}

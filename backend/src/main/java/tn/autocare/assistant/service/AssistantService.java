@@ -17,6 +17,8 @@ import tn.autocare.shared.exception.AppException;
 import tn.autocare.shared.exception.ErrorCode;
 import tn.autocare.shared.ratelimit.RequestLimiter;
 import tn.autocare.vehicle.api.VehicleFacade;
+import tn.autocare.platform.api.PlatformFacade;
+import tn.autocare.platform.api.PlatformFeature;
 
 @Slf4j
 @Service
@@ -41,11 +43,14 @@ public class AssistantService {
 
 	private final ApplicationEventPublisher events;
 
+	private final PlatformFacade platformFacade;
+
 	/**
 	 * Relays ai-service's answer on a virtual thread. A failure after the stream has
 	 * started is sent as an {@code error} event, since the status is already 200.
 	 */
 	public SseEmitter sendAssistantMessage(Long userId, SendAssistantMessageRequest request) {
+		platformFacade.requirePlatformFeature(PlatformFeature.ASSISTANT);
 		if (!properties.enabled()) {
 			throw new AppException(ErrorCode.ASSISTANT_UNAVAILABLE, "The assistant is turned off");
 		}
