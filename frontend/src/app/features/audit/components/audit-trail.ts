@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 
 import { memberRoleLabels, memberStatusLabels } from '@features/organizations/organizations.types';
-import { Button, Card, Spinner } from '@shared/ui';
+import { Card, Spinner, Pager } from '@shared/ui';
 import { injectAuditTrailQuery } from '../audit.queries';
 import { AuditLog, AuditTargetType, auditActionLabels } from '../audit.types';
 
@@ -14,17 +14,17 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', {
 /** Who did what to this user, organization or service, newest first (backoffice detail pages). */
 @Component({
   selector: 'app-audit-trail',
-  imports: [Button, Card, Spinner],
+  imports: [Pager, Card, Spinner],
   template: `
     <app-card class="p-0">
-      <div class="px-5 pt-5 pb-3">
+      <div class="border-b border-border-subtle px-5 py-4">
         <h2 class="text-h4">Historique des actions</h2>
         <p class="text-caption text-foreground-muted">
           Actions de l’équipe, les plus récentes d’abord
         </p>
       </div>
       @if (trail.isPending()) {
-        <div class="px-5 pb-5"><app-spinner /></div>
+        <div class="px-5 py-5"><app-spinner /></div>
       } @else if (trail.data(); as page) {
         <ol class="divide-y divide-border-subtle">
           @for (log of page.content; track log.id) {
@@ -39,42 +39,12 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', {
               <p class="text-caption text-foreground-muted">{{ format(log.createdAt) }}</p>
             </li>
           } @empty {
-            <li class="px-5 pb-5 text-body-sm text-foreground-muted">
+            <li class="px-5 py-5 text-body-sm text-foreground-muted">
               Aucune action enregistrée pour l’instant.
             </li>
           }
         </ol>
-        @if (page.page.totalPages > 1) {
-          <div
-            class="flex items-center justify-between border-t border-border-subtle px-5 py-3 text-body-sm"
-          >
-            <span class="text-foreground-secondary"
-              >Page {{ page.page.number + 1 }} / {{ page.page.totalPages }}</span
-            >
-            <div class="flex gap-2">
-              <button
-                appButton
-                variant="secondary"
-                size="sm"
-                type="button"
-                [disabled]="page.page.number === 0"
-                (click)="pageIndex.set(page.page.number - 1)"
-              >
-                Précédent
-              </button>
-              <button
-                appButton
-                variant="secondary"
-                size="sm"
-                type="button"
-                [disabled]="page.page.number + 1 >= page.page.totalPages"
-                (click)="pageIndex.set(page.page.number + 1)"
-              >
-                Suivant
-              </button>
-            </div>
-          </div>
-        }
+        <app-pager [page]="page.page" (go)="pageIndex.set($event)" />
       }
     </app-card>
   `,

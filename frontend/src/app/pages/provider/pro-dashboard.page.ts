@@ -58,7 +58,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', {
 
       <div class="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
         <app-card class="p-0">
-          <div class="flex items-center justify-between border-b border-border-subtle p-4">
+          <div class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
             <h2 class="text-h4">À traiter</h2>
             <a [routerLink]="base() + '/requests'" class="text-body-sm text-primary hover:underline"
               >Tout voir</a
@@ -66,7 +66,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', {
           </div>
           <ul class="divide-y divide-border-subtle">
             @for (request of (requests.list.data()?.content ?? []).slice(0, 5); track request.id) {
-              <li class="flex items-center justify-between gap-3 px-4 py-3">
+              <li class="flex items-center justify-between gap-3 px-5 py-3">
                 <div class="min-w-0">
                   <p class="truncate text-label text-foreground">
                     {{ request.service.name }} · {{ request.customer?.fullName }}

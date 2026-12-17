@@ -40,7 +40,7 @@ const SEARCH_DELAY_MS = 400;
 const VISIBLE_WHEN_SEARCHABLE = 6;
 
 /**
- * toutestcasa FilterToolbar: a search pill that waits for a pause in typing, a "Filtres"
+ * toutestcasa FilterToolbar with taleb's boxes: a search field that waits for a pause in typing, a "Filtres"
  * button with the number of active filters (a popover from md, a bottom sheet on a phone,
  * chips per group, Réinitialiser + Appliquer), an optional sort, and "Réinitialiser" while the
  * list is narrowed. Extra controls (a multi-select chip, dates) are projected after it.
@@ -49,16 +49,16 @@ const VISIBLE_WHEN_SEARCHABLE = 6;
   selector: 'app-filter-toolbar',
   imports: [Button, Icon, Modal, NgTemplateOutlet, Select, SelectOption],
   template: `
-    <div class="flex flex-wrap items-center gap-2 md:gap-3">
+    <div class="flex flex-wrap items-center gap-2">
       <div
-        class="flex h-11 min-w-0 flex-[1_1_16rem] items-center gap-2.5 rounded-full border border-border bg-surface pr-1 pl-3.5 focus-within:border-accent md:h-12"
+        class="flex h-10 min-w-0 flex-[1_1_16rem] items-center gap-2.5 rounded-xl border border-border bg-surface pr-1 pl-3.5 transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25"
       >
-        <svg appIcon name="search" class="size-5 text-foreground-secondary"></svg>
+        <svg appIcon name="search" class="size-[18px] text-foreground-muted"></svg>
         <input
           type="search"
           [attr.aria-label]="searchPlaceholder()"
           [placeholder]="searchPlaceholder()"
-          class="h-full min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-foreground-secondary"
+          class="h-full min-w-0 flex-1 bg-transparent text-body-sm text-foreground outline-none placeholder:text-foreground-muted"
           [value]="draft()"
           (input)="type($any($event.target).value)"
           (keydown.enter)="flush()"
@@ -67,7 +67,7 @@ const VISIBLE_WHEN_SEARCHABLE = 6;
           <button
             type="button"
             aria-label="Effacer la recherche"
-            class="grid size-8 place-items-center rounded-full text-foreground-muted hover:bg-background-subtle"
+            class="grid size-8 place-items-center rounded-lg text-foreground-muted hover:bg-background-subtle"
             (click)="type(''); flush()"
           >
             <svg appIcon name="x" class="size-4"></svg>
@@ -81,7 +81,7 @@ const VISIBLE_WHEN_SEARCHABLE = 6;
             appButton
             variant="secondary"
             type="button"
-            class="relative"
+            class="relative !h-10"
             [attr.aria-expanded]="open()"
             (click)="toggle()"
           >
@@ -122,7 +122,7 @@ const VISIBLE_WHEN_SEARCHABLE = 6;
       <ng-content />
 
       @if (canReset()) {
-        <button appButton variant="ghost" type="button" (click)="clearAll()">
+        <button appButton variant="ghost" type="button" class="!h-10" (click)="clearAll()">
           <svg appIcon name="reset" class="size-4 md:mr-1.5"></svg>
           <span class="hidden md:inline">Réinitialiser</span>
         </button>
@@ -165,7 +165,7 @@ const VISIBLE_WHEN_SEARCHABLE = 6;
                   type="search"
                   [attr.aria-label]="'Rechercher : ' + group.label"
                   [placeholder]="'Rechercher : ' + group.label.toLowerCase() + '…'"
-                  class="h-9 w-full rounded-full border border-border bg-surface pr-3 pl-8 text-body-sm outline-none focus:border-accent"
+                  class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-8 text-body-sm outline-none focus:border-ring"
                   [value]="groupSearch()[group.key] ?? ''"
                   (input)="setGroupSearch(group.key, $any($event.target).value)"
                 />

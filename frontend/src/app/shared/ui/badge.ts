@@ -22,6 +22,6 @@ export class Badge {
 
   protected readonly classes = computed(
     () =>
-      `inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-semibold ${tones[this.tone()]}`,
+      `inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-0.5 text-caption font-semibold whitespace-nowrap ${tones[this.tone()]}`,
   );
 }

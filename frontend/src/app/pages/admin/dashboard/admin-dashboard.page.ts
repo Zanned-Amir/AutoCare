@@ -47,7 +47,8 @@ interface Kpi {
                       ? 'grid size-9 place-items-center rounded-full bg-error-subtle text-error'
                       : 'grid size-9 place-items-center rounded-full bg-primary-subtle text-primary'
                   "
-                  ><svg appIcon [name]="kpi.icon" class="size-[18px]"></svg></span>
+                  ><svg appIcon [name]="kpi.icon" class="size-[18px]"></svg
+                ></span>
               </div>
               <span [class]="kpi.alert ? 'text-h2 text-error' : 'text-h2 text-primary'">{{
                 kpi.value ?? '–'
@@ -61,7 +62,7 @@ interface Kpi {
       <div class="grid gap-6 xl:grid-cols-2">
         @if (overview.can.organizations()) {
           <app-card class="p-0">
-            <div class="flex items-center justify-between px-5 pt-5 pb-3">
+            <div class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
               <div>
                 <h2 class="text-h4">Entreprises à valider</h2>
                 <p class="text-caption text-foreground-muted">Les plus récentes d’abord</p>
@@ -109,7 +110,7 @@ interface Kpi {
 
         @if (overview.can.requests()) {
           <app-card class="p-0">
-            <div class="flex items-center justify-between px-5 pt-5 pb-3">
+            <div class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
               <div>
                 <h2 class="text-h4">Demandes par statut</h2>
                 <p class="text-caption text-foreground-muted">
@@ -143,7 +144,7 @@ interface Kpi {
 
         @if (overview.can.helpdesk()) {
           <app-card class="p-0">
-            <div class="flex items-center justify-between px-5 pt-5 pb-3">
+            <div class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
               <div>
                 <h2 class="text-h4">Support à prendre</h2>
                 <p class="text-caption text-foreground-muted">Demandes sans agent assigné</p>

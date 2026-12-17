@@ -110,6 +110,11 @@ export class ProLayout {
 
   constructor() {
     effect(() => this.context.organizationId.set(this.organizationId()));
+    const chrome = inject(BackofficeChrome);
+    effect(() => {
+      const garage = this.context.organization();
+      chrome.home.set(garage ? { label: garage.name, path: this.base() } : null);
+    });
   }
 
   protected switchTo(id: string): void {

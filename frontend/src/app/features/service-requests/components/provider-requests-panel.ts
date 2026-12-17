@@ -2,8 +2,18 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 
 import { problemMessage } from '@core/api/api';
 import { AuthStore } from '@core/auth/auth.store';
-import { Badge, Button, Card, Drawer, Icon, Modal, Spinner, inputClasses } from '@shared/ui';
-import { cn } from '@shared/utils/cn';
+import {
+  Badge,
+  Button,
+  Card,
+  Drawer,
+  Icon,
+  Modal,
+  Spinner,
+  inputClasses,
+  chipClass,
+  chipCountClass,
+} from '@shared/ui';
 import { formatMoney } from '@shared/utils/money';
 import { formatNumber } from '@shared/utils/number';
 import {
@@ -30,7 +40,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full' });
   selector: 'app-provider-requests-panel',
   imports: [Badge, Button, Card, Drawer, Icon, Modal, RequestChat, RequestStatusBadge, Spinner],
   template: `
-    <div class="flex flex-wrap gap-2" role="tablist">
+    <div
+      class="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0"
+      role="tablist"
+    >
       @for (status of statuses; track status) {
         <button
           type="button"
@@ -40,7 +53,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full' });
           (click)="select(status)"
         >
           {{ labels[status] }}
-          <span class="ml-1 text-plate">{{ requests.counts.data()?.[status] ?? 0 }}</span>
+          <span [class]="countClass(status)">{{ requests.counts.data()?.[status] ?? 0 }}</span>
         </button>
       }
     </div>
@@ -444,11 +457,10 @@ export class ProviderRequestsPanel {
   }
 
   protected tabClass(status: RequestStatus): string {
-    return cn(
-      'rounded-full border px-3 py-1 text-body-sm',
-      this.filter() === status
-        ? 'border-primary bg-primary-subtle text-primary'
-        : 'border-border-subtle text-foreground-secondary hover:text-foreground',
-    );
+    return chipClass(this.filter() === status);
+  }
+
+  protected countClass(status: RequestStatus): string {
+    return chipCountClass(this.filter() === status);
   }
 }

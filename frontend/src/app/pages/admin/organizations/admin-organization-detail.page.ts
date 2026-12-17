@@ -205,7 +205,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 
             @if (current.type === 'PROVIDER') {
               <app-card class="p-0">
-                <div class="flex items-center justify-between px-5 pt-5 pb-3">
+                <div
+                  class="flex items-center justify-between border-b border-border-subtle px-5 py-4"
+                >
                   <h2 class="text-h4">Services proposés</h2>
                   <span class="text-caption text-foreground-muted"
                     >{{ services.data()?.length ?? 0 }} service(s)</span
@@ -229,7 +231,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                       </span>
                     </li>
                   } @empty {
-                    <li class="px-5 pb-5 text-body-sm text-foreground-muted">
+                    <li class="px-5 py-5 text-body-sm text-foreground-muted">
                       Aucun service proposé pour l’instant.
                     </li>
                   }
@@ -239,7 +241,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 
             @if (canReadRequests()) {
               <app-card class="p-0">
-                <div class="flex items-center justify-between px-5 pt-5 pb-3">
+                <div
+                  class="flex items-center justify-between border-b border-border-subtle px-5 py-4"
+                >
                   <div>
                     <h2 class="text-h4">Demandes récentes</h2>
                     <p class="text-caption text-foreground-muted">
@@ -267,7 +271,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                       <app-request-status-badge [status]="request.status" />
                     </li>
                   } @empty {
-                    <li class="px-5 pb-5 text-body-sm text-foreground-muted">
+                    <li class="px-5 py-5 text-body-sm text-foreground-muted">
                       Aucune demande reçue.
                     </li>
                   }

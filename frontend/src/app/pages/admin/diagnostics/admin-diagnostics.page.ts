@@ -16,7 +16,7 @@ import {
   answerTypeLabels,
   urgencyTones,
 } from '@features/diagnostic/diagnostic.types';
-import { Badge, Button, Card, ConfirmDialog, Spinner } from '@shared/ui';
+import { Badge, Button, Card, ConfirmDialog, Spinner, RowMenu } from '@shared/ui';
 import { cn } from '@shared/utils/cn';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
 
@@ -31,6 +31,7 @@ const operatorText: Record<RuleCondition['operator'], string> = {
 @Component({
   selector: 'app-admin-diagnostics-page',
   imports: [
+    RowMenu,
     AdminPageHeader,
     Badge,
     Button,
@@ -89,7 +90,9 @@ const operatorText: Record<RuleCondition['operator'], string> = {
             </app-card>
 
             <app-card class="p-0">
-              <div class="flex items-center justify-between border-b border-border-subtle p-4">
+              <div
+                class="flex items-center justify-between border-b border-border-subtle px-5 py-4"
+              >
                 <h2 class="text-h4">Questions</h2>
                 <button
                   appButton
@@ -102,7 +105,7 @@ const operatorText: Record<RuleCondition['operator'], string> = {
                 </button>
               </div>
               @if (editingQuestion(); as question) {
-                <div class="border-b border-border-subtle p-4">
+                <div class="border-b border-border-subtle px-5 py-4">
                   <app-question-form
                     [symptomId]="current.symptom.id"
                     [question]="question === 'new' ? null : question"
@@ -114,7 +117,7 @@ const operatorText: Record<RuleCondition['operator'], string> = {
               }
               <ol class="divide-y divide-border-subtle">
                 @for (question of current.questions; track question.id) {
-                  <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <li class="flex items-center justify-between gap-2 px-5 py-3">
                     <div>
                       <p class="text-label">{{ question.position + 1 }}. {{ question.text }}</p>
                       <p class="text-caption text-foreground-muted">
@@ -124,37 +127,31 @@ const operatorText: Record<RuleCondition['operator'], string> = {
                         }
                       </p>
                     </div>
-                    <div class="flex gap-2">
-                      <button
-                        appButton
-                        variant="ghost"
-                        size="sm"
-                        type="button"
-                        (click)="editingQuestion.set(question)"
-                      >
+                    <app-row-menu [label]="'Actions pour la question ' + (question.position + 1)">
+                      <button type="button" (click)="editingQuestion.set(question)">
                         Modifier
                       </button>
                       <button
-                        appButton
-                        variant="ghost"
-                        size="sm"
                         type="button"
+                        class="danger"
                         (click)="
                           error.set(null); deleting.set({ kind: 'question', id: question.id })
                         "
                       >
                         Supprimer
                       </button>
-                    </div>
+                    </app-row-menu>
                   </li>
                 } @empty {
-                  <li class="px-4 py-3 text-body-sm text-foreground-muted">Aucune question.</li>
+                  <li class="px-5 py-3 text-body-sm text-foreground-muted">Aucune question.</li>
                 }
               </ol>
             </app-card>
 
             <app-card class="p-0">
-              <div class="flex items-center justify-between border-b border-border-subtle p-4">
+              <div
+                class="flex items-center justify-between border-b border-border-subtle px-5 py-4"
+              >
                 <div>
                   <h2 class="text-h4">Règles</h2>
                   <p class="text-caption text-foreground-muted">
@@ -172,7 +169,7 @@ const operatorText: Record<RuleCondition['operator'], string> = {
                 </button>
               </div>
               @if (editingRule(); as rule) {
-                <div class="border-b border-border-subtle p-4">
+                <div class="border-b border-border-subtle px-5 py-4">
                   <app-rule-form
                     [symptomId]="current.symptom.id"
                     [questions]="current.questions"
@@ -184,14 +181,16 @@ const operatorText: Record<RuleCondition['operator'], string> = {
               }
               <ul class="divide-y divide-border-subtle">
                 @for (rule of current.rules; track rule.id) {
-                  <li class="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
+                  <li class="flex items-start justify-between gap-2 px-5 py-3">
                     <div class="min-w-0">
                       <p class="flex flex-wrap items-center gap-2 text-label">
                         <span class="text-plate text-foreground-muted">P{{ rule.priority }}</span>
                         {{ rule.name }}
-                        <app-badge [tone]="urgencyTones[rule.urgency]">{{
-                          rule.possibleCause
-                        }}</app-badge>
+                        <app-badge
+                          class="!shrink !rounded-xl !whitespace-normal"
+                          [tone]="urgencyTones[rule.urgency]"
+                          >{{ rule.possibleCause }}</app-badge
+                        >
                       </p>
                       <p class="text-caption text-foreground-muted">
                         @for (condition of rule.conditions; track $index) {
@@ -206,29 +205,19 @@ const operatorText: Record<RuleCondition['operator'], string> = {
                         }
                       </p>
                     </div>
-                    <div class="flex gap-2">
+                    <app-row-menu [label]="'Actions pour ' + rule.name">
+                      <button type="button" (click)="editingRule.set(rule)">Modifier</button>
                       <button
-                        appButton
-                        variant="ghost"
-                        size="sm"
                         type="button"
-                        (click)="editingRule.set(rule)"
-                      >
-                        Modifier
-                      </button>
-                      <button
-                        appButton
-                        variant="ghost"
-                        size="sm"
-                        type="button"
+                        class="danger"
                         (click)="error.set(null); deleting.set({ kind: 'rule', id: rule.id })"
                       >
                         Supprimer
                       </button>
-                    </div>
+                    </app-row-menu>
                   </li>
                 } @empty {
-                  <li class="px-4 py-3 text-body-sm text-foreground-muted">
+                  <li class="px-5 py-3 text-body-sm text-foreground-muted">
                     Aucune règle : le client verra « pas de cause évidente ».
                   </li>
                 }

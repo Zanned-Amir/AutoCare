@@ -166,7 +166,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 
             @if (canReadRequests()) {
               <app-card class="p-0">
-                <div class="flex items-center justify-between px-5 pt-5 pb-3">
+                <div
+                  class="flex items-center justify-between border-b border-border-subtle px-5 py-4"
+                >
                   <div>
                     <h2 class="text-h4">Demandes récentes</h2>
                     <p class="text-caption text-foreground-muted">
@@ -194,7 +196,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                       <app-request-status-badge [status]="request.status" />
                     </li>
                   } @empty {
-                    <li class="px-5 pb-5 text-body-sm text-foreground-muted">
+                    <li class="px-5 py-5 text-body-sm text-foreground-muted">
                       Aucune demande envoyée.
                     </li>
                   }
@@ -205,7 +207,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 
           <div class="flex flex-col gap-6">
             <app-card class="p-0">
-              <div class="flex items-center justify-between px-5 pt-5 pb-3">
+              <div
+                class="flex items-center justify-between border-b border-border-subtle px-5 py-4"
+              >
                 <h2 class="text-h4">Véhicules</h2>
                 <span class="text-caption text-foreground-muted"
                   >{{ vehicles.data()?.length ?? 0 }} véhicule(s)</span
@@ -232,13 +236,13 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                     </div>
                   </li>
                 } @empty {
-                  <li class="px-5 pb-5 text-body-sm text-foreground-muted">Aucun véhicule.</li>
+                  <li class="px-5 py-5 text-body-sm text-foreground-muted">Aucun véhicule.</li>
                 }
               </ul>
             </app-card>
 
             <app-card class="p-0">
-              <div class="px-5 pt-5 pb-3">
+              <div class="border-b border-border-subtle px-5 py-4">
                 <h2 class="text-h4">Entreprises</h2>
               </div>
               <ul class="divide-y divide-border-subtle">
@@ -264,7 +268,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
                     <app-organization-status-badge [status]="membership.organization.status" />
                   </li>
                 } @empty {
-                  <li class="px-5 pb-5 text-body-sm text-foreground-muted">
+                  <li class="px-5 py-5 text-body-sm text-foreground-muted">
                     Membre d’aucune entreprise.
                   </li>
                 }

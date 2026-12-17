@@ -36,8 +36,13 @@ import {
   Modal,
   Spinner,
   chipClass,
+  Avatar,
+  Pager,
+  RowMenu,
 } from '@shared/ui';
 import { AdminPageHeader } from '@layouts/backoffice/admin-page-header';
+
+const dateFormat = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium' });
 
 const DEFAULT_SORT = 'createdAt,desc';
 
@@ -51,6 +56,9 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
 @Component({
   selector: 'app-admin-organizations-page',
   imports: [
+    RowMenu,
+    Pager,
+    Avatar,
     AdminPageHeader,
     ExportButton,
     Button,
@@ -149,123 +157,120 @@ const FILTERS: { status: OrganizationStatus | null; label: string }[] = [
         </p>
       }
 
-      <app-card class="mt-4 p-0">
+      <app-card class="mt-4 overflow-hidden p-0">
         @if (organizations.isPending()) {
           <div class="p-6"><app-spinner /></div>
         } @else if (organizations.data(); as page) {
-          <ul class="divide-y divide-border-subtle">
-            @for (organization of page.content; track organization.id) {
-              <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div>
-                  <a
-                    [routerLink]="['/admin/organizations', organization.id]"
-                    class="text-label text-foreground hover:text-primary hover:underline"
-                    >{{ organization.name }}</a
-                  >
-                  <p class="text-body-sm text-foreground-secondary">
-                    {{ organization.city }}, {{ organization.governorate }} ·
-                    {{ organization.phone }}
-                  </p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button
-                    appButton
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    (click)="
-                      documentsFor.set(documentsFor() === organization.id ? null : organization.id)
-                    "
-                  >
-                    Documents
-                  </button>
-                  <app-organization-status-badge [status]="organization.status" />
-                  <!-- A first approval goes through the checklist of the detail page. -->
-                  @if (organization.status === 'PENDING') {
-                    <a appButton size="sm" [routerLink]="['/admin/organizations', organization.id]"
-                      >Examiner</a
-                    >
-                  } @else if (organization.status === 'SUSPENDED') {
-                    <button
-                      appButton
-                      size="sm"
-                      type="button"
-                      [disabled]="moderate.isPending()"
-                      (click)="approve(organization)"
-                    >
-                      Réactiver
-                    </button>
+          @if (page.content.length) {
+            <table class="ac-table">
+              <thead>
+                <tr>
+                  <th>Entreprise</th>
+                  <th>Ville</th>
+                  <th>Téléphone</th>
+                  <th>Inscrite le</th>
+                  <th>Statut</th>
+                  <th class="ac-cell-end"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (organization of page.content; track organization.id) {
+                  <tr>
+                    <td>
+                      <div class="flex items-center gap-3">
+                        <app-avatar [name]="organization.name" />
+                        <a
+                          [routerLink]="['/admin/organizations', organization.id]"
+                          class="text-label text-foreground hover:text-primary hover:underline"
+                          >{{ organization.name }}</a
+                        >
+                      </div>
+                    </td>
+                    <td>{{ organization.city }}, {{ organization.governorate }}</td>
+                    <td class="whitespace-nowrap tabular-nums">{{ organization.phone }}</td>
+                    <td class="whitespace-nowrap max-md:hidden">
+                      {{ format(organization.createdAt) }}
+                    </td>
+                    <td><app-organization-status-badge [status]="organization.status" /></td>
+                    <td class="ac-cell-end">
+                      <div class="inline-flex items-center gap-1">
+                        <!-- A first approval goes through the checklist of the detail page. -->
+                        @if (organization.status === 'PENDING') {
+                          <a
+                            appButton
+                            size="sm"
+                            [routerLink]="['/admin/organizations', organization.id]"
+                            >Examiner</a
+                          >
+                        }
+                        <app-row-menu [label]="'Actions pour ' + organization.name">
+                          <a [routerLink]="['/admin/organizations', organization.id]"
+                            >Ouvrir la fiche</a
+                          >
+                          <button
+                            type="button"
+                            (click)="
+                              documentsFor.set(
+                                documentsFor() === organization.id ? null : organization.id
+                              )
+                            "
+                          >
+                            {{
+                              documentsFor() === organization.id
+                                ? 'Masquer les documents'
+                                : 'Voir les documents'
+                            }}
+                          </button>
+                          @if (organization.status === 'SUSPENDED') {
+                            <button
+                              type="button"
+                              [disabled]="moderate.isPending()"
+                              (click)="approve(organization)"
+                            >
+                              Réactiver
+                            </button>
+                          } @else {
+                            <button
+                              type="button"
+                              class="danger"
+                              (click)="actionError.set(null); suspendTarget.set(organization)"
+                            >
+                              Suspendre
+                            </button>
+                          }
+                        </app-row-menu>
+                      </div>
+                    </td>
+                  </tr>
+                  @if (documentsFor() === organization.id) {
+                    <tr>
+                      <td colspan="6" class="ac-cell-wide">
+                        @for (document of documents.data() ?? []; track document.id) {
+                          <a
+                            [href]="document.url"
+                            target="_blank"
+                            rel="noopener"
+                            class="mr-4 text-primary underline"
+                            >{{ document.originalName }}</a
+                          >
+                        } @empty {
+                          <span class="text-foreground-muted">Aucun document envoyé.</span>
+                        }
+                      </td>
+                    </tr>
                   }
-                  @if (organization.status !== 'SUSPENDED') {
-                    <button
-                      appButton
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      (click)="actionError.set(null); suspendTarget.set(organization)"
-                    >
-                      Suspendre
-                    </button>
-                  }
-                </div>
-                @if (documentsFor() === organization.id) {
-                  <div class="w-full rounded-control bg-surface-muted px-3 py-2 text-body-sm">
-                    @for (document of documents.data() ?? []; track document.id) {
-                      <a
-                        [href]="document.url"
-                        target="_blank"
-                        rel="noopener"
-                        class="mr-4 text-primary underline"
-                        >{{ document.originalName }}</a
-                      >
-                    } @empty {
-                      <span class="text-foreground-muted">Aucun document envoyé.</span>
-                    }
-                  </div>
                 }
-              </li>
-            } @empty {
-              <li>
-                <app-empty-state
-                  image="pro-garage"
-                  size="sm"
-                  title="Aucune entreprise"
-                  description="Aucune entreprise ne correspond à ce statut ou à ces filtres."
-                />
-              </li>
-            }
-          </ul>
-          @if (page.page.totalPages > 1) {
-            <div
-              class="flex items-center justify-between border-t border-border-subtle px-4 py-3 text-body-sm"
-            >
-              <span class="text-foreground-secondary"
-                >Page {{ page.page.number + 1 }} / {{ page.page.totalPages }}</span
-              >
-              <div class="flex gap-2">
-                <button
-                  appButton
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  [disabled]="page.page.number === 0"
-                  (click)="pageIndex.set(page.page.number - 1)"
-                >
-                  Précédent
-                </button>
-                <button
-                  appButton
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  [disabled]="page.page.number + 1 >= page.page.totalPages"
-                  (click)="pageIndex.set(page.page.number + 1)"
-                >
-                  Suivant
-                </button>
-              </div>
-            </div>
+              </tbody>
+            </table>
+          } @else {
+            <app-empty-state
+              image="pro-garage"
+              size="sm"
+              title="Aucune entreprise"
+              description="Aucune entreprise ne correspond à ce statut ou à ces filtres."
+            />
           }
+          <app-pager [page]="page.page" (go)="pageIndex.set($event)" />
         }
       </app-card>
     </div>
@@ -360,6 +365,10 @@ export class AdminOrganizationsPage {
   protected selectStatus(status: OrganizationStatus | null): void {
     this.status.set(status);
     this.pageIndex.set(0);
+  }
+
+  protected format(value: string): string {
+    return dateFormat.format(new Date(value));
   }
 
   protected tabClass(status: OrganizationStatus | null): string {

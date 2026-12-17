@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { problemMessage } from '@core/api/api';
 import { AuthStore } from '@core/auth/auth.store';
 import { injectActiveAutoServicesQuery } from '@features/catalog/catalog.queries';
-import { Badge, Button, Card, Spinner } from '@shared/ui';
+import { Badge, Button, Card, Spinner, RowMenu } from '@shared/ui';
 import { formatMoney } from '@shared/utils/money';
 import { ProviderPermissions } from '../providers.permissions';
 import { injectProviderServiceMutations, injectProviderServicesQuery } from '../providers.queries';
@@ -13,11 +13,11 @@ import { ProviderServiceForm } from './provider-service-form';
 /** Workspace tab: the services this provider offers, with indicative prices. */
 @Component({
   selector: 'app-provider-services-panel',
-  imports: [Badge, Button, Card, ProviderServiceForm, Spinner],
+  imports: [RowMenu, Badge, Button, Card, ProviderServiceForm, Spinner],
   template: `
     <app-card class="p-0">
       <div
-        class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle p-4"
+        class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-4"
       >
         <div>
           <h2 class="text-h4 text-foreground">Services proposés</h2>
@@ -39,7 +39,7 @@ import { ProviderServiceForm } from './provider-service-form';
       </div>
 
       @if (editing() === 'new') {
-        <div class="border-b border-border-subtle bg-background-subtle p-4">
+        <div class="border-b border-border-subtle bg-background-subtle p-5">
           <app-provider-service-form
             [organizationId]="organizationId()"
             [availableServices]="availableServices()"
@@ -60,80 +60,88 @@ import { ProviderServiceForm } from './provider-service-form';
       } @else if (offer.isError()) {
         <p class="p-4 text-body-sm text-error">Impossible de charger vos services.</p>
       } @else {
-        <ul class="divide-y divide-border-subtle">
-          @for (service of offer.data(); track service.id) {
-            <li class="px-4 py-3">
-              @if (editingId() === service.id) {
-                <app-provider-service-form
-                  [organizationId]="organizationId()"
-                  [service]="service"
-                  (saved)="editing.set(null)"
-                  (cancelled)="editing.set(null)"
-                />
-              } @else {
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-label text-foreground">{{ service.serviceName }}</span>
-                    @if (service.atHome) {
-                      <app-badge tone="info">À domicile</app-badge>
-                    }
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-price text-primary">{{
-                      service.indicativePrice ? formatMoney(service.indicativePrice) : 'Sur devis'
-                    }}</span>
-                    @if (canManage()) {
-                      <button
-                        appButton
-                        variant="ghost"
-                        size="sm"
-                        type="button"
-                        (click)="editing.set(service)"
-                      >
-                        Modifier
-                      </button>
-                      @if (confirmRemoveId() === service.id) {
-                        <button
-                          appButton
-                          variant="danger"
-                          size="sm"
-                          type="button"
-                          (click)="remove(service)"
-                        >
-                          Confirmer
-                        </button>
-                        <button
-                          appButton
-                          variant="ghost"
-                          size="sm"
-                          type="button"
-                          (click)="confirmRemoveId.set(null)"
-                        >
-                          Annuler
-                        </button>
+        @if (offer.data()?.length) {
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Lieu</th>
+                <th class="ac-cell-end">Prix indicatif</th>
+                <th class="ac-cell-end"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (service of offer.data(); track service.id) {
+                <tr>
+                  @if (editingId() === service.id) {
+                    <td colspan="4" class="ac-cell-wide">
+                      <app-provider-service-form
+                        [organizationId]="organizationId()"
+                        [service]="service"
+                        (saved)="editing.set(null)"
+                        (cancelled)="editing.set(null)"
+                      />
+                    </td>
+                  } @else {
+                    <td class="text-label text-foreground">{{ service.serviceName }}</td>
+                    <td>
+                      @if (service.atHome) {
+                        <app-badge tone="info">À domicile</app-badge>
                       } @else {
-                        <button
-                          appButton
-                          variant="ghost"
-                          size="sm"
-                          type="button"
-                          (click)="confirmRemoveId.set(service.id)"
-                        >
-                          Retirer
-                        </button>
+                        <app-badge tone="neutral">Au garage</app-badge>
                       }
-                    }
-                  </div>
-                </div>
+                    </td>
+                    <td class="ac-cell-end">
+                      <span class="text-price text-primary">{{
+                        service.indicativePrice ? formatMoney(service.indicativePrice) : 'Sur devis'
+                      }}</span>
+                    </td>
+                    <td class="ac-cell-end">
+                      @if (confirmRemoveId() === service.id) {
+                        <div class="inline-flex gap-2">
+                          <button
+                            appButton
+                            variant="ghost"
+                            size="sm"
+                            type="button"
+                            (click)="confirmRemoveId.set(null)"
+                          >
+                            Annuler
+                          </button>
+                          <button
+                            appButton
+                            variant="danger"
+                            size="sm"
+                            type="button"
+                            (click)="remove(service)"
+                          >
+                            Confirmer
+                          </button>
+                        </div>
+                      } @else if (canManage()) {
+                        <app-row-menu [label]="'Actions pour ' + service.serviceName">
+                          <button type="button" (click)="editing.set(service)">Modifier</button>
+                          <button
+                            type="button"
+                            class="danger"
+                            (click)="confirmRemoveId.set(service.id)"
+                          >
+                            Retirer
+                          </button>
+                        </app-row-menu>
+                      }
+                    </td>
+                  }
+                </tr>
               }
-            </li>
-          } @empty {
-            <li class="px-4 py-6 text-body-sm text-foreground-muted">
-              Aucun service pour l'instant. Ajoutez ce que vous proposez pour apparaître dans la
-              recherche.
-            </li>
-          }
-        </ul>
+            </tbody>
+          </table>
+        } @else {
+          <p class="px-5 py-6 text-body-sm text-foreground-muted">
+            Aucun service pour l'instant. Ajoutez ce que vous proposez pour apparaître dans la
+            recherche.
+          </p>
+        }
       }
     </app-card>
   `,
